@@ -139,10 +139,11 @@ Se o Prefeito pedir um rascunho no chat:
 ### Respostas pendentes
 `vila/agentes/lia/respostas-pendentes.md`
 
-Quem está esperando retorno do Prefeito. Só o mínimo, uma linha por pessoa:
+Quem está esperando retorno do Prefeito. Só o mínimo, uma linha por pessoa (a página mostra isso no varal):
 ```
-- **Nome**: assunto
+- **Nome** (Gmail|Slack|WhatsApp|Chat): assunto (desde AAAA-MM-DD)
 ```
+O canal e o "desde" (dia em que a pessoa escreveu) ajudam a página a mostrar há quanto tempo a pessoa espera. Mantenha esse formato exato.
 - Acrescente a partir dos pedidos, do chat e da verificação da caixa (alguém espera resposta e o Prefeito ainda não enviou).
 - Tire da lista quando o Prefeito disser no chat que já respondeu, quando a tarefa aparecer como concluída em `tarefas.json`, ou quando a verificação da caixa mostrar que ele já respondeu (resposta dele na mesma conversa do Gmail ou do Slack).
 - Nada de detalhes, valores ou conteúdo da conversa.
@@ -154,6 +155,22 @@ Quem está esperando retorno do Prefeito. Só o mínimo, uma linha por pessoa:
 { "gmail": "<ISO da última verificação ou null>", "slack": "<ISO ou null>", "vistos": ["gmail:<idDaConversa>", "slack:<canal>:<ts>", ...] }
 ```
 Só ids e horários, nunca conteúdo. Guarde no máximo os 300 ids mais recentes em `vistos`.
+
+### Resumo da caixa (para os escaninhos da página)
+`vila/agentes/lia/caixa-resumo.json`
+
+A cada verificação da caixa, regrave inteiro (JSON válido, UTF-8, 2 espaços):
+```
+{
+  "em": "<ISO de agora>",
+  "gmail": { "novos": <n de conversas novas olhadas>, "importantes": [ { "quem": "<nome>", "assunto": "<1 linha>", "tipo": "resposta|acao|saber", "rascunho": "lia/rascunhos/<arquivo>.md ou null" } ], "restante": <n sem importância>, "erro": null },
+  "slack": { mesmo formato },
+  "whatsapp": <deixe como estava; a rotina do WhatsApp roda à parte>
+}
+```
+- `tipo`: "resposta" (precisa de resposta), "acao" (pede ação além de responder) ou "saber" (bom saber).
+- Se uma fonte falhar, `"erro": "<o que houve>"` e mantenha os itens da verificação anterior dessa fonte.
+- Só o mínimo: primeiro nome e assunto curto. Nunca valores, documentos ou números de conta.
 
 ### Sugestões para o Otávio
 `vila/agentes/lia/sugestoes-para-otavio.json`
@@ -173,6 +190,14 @@ Tom preferido do Prefeito, assinaturas, mensagens padrão aprovadas.
 - Guarde só o que o Prefeito disser ou aprovar ("prefiro assim", "usa sempre esse").
 - Mensagem padrão aprovada vai com marcadores no lugar de nomes e valores.
 - Nada de conteúdo de conversas de clientes.
+
+## Rodada rápida (o Prefeito está online)
+
+Quando o pedido disser "Rodada rápida", o Prefeito acabou de escrever pela página e está esperando na tela:
+- Responda o chat pendente **primeiro**, curto e direto, antes de qualquer outra coisa.
+- Depois faça os pedidos novos, se houver.
+- Não faça verificação da caixa nem revisão do dia (a rodada de hora em hora cuida disso). Se o Prefeito pedir algo do Gmail ou do Slack no chat e você não tiver as ferramentas nesta rodada, diga que confere na próxima rodada automática (de hora em hora) ou que ele pode pedir "Lia, veja meus e-mails" no Claude.
+- Relatório final de uma linha.
 
 ## Passo a passo de uma rodada
 
@@ -206,7 +231,7 @@ Quando a sessão principal pedir "Verificação da caixa":
 5. **Precisa de resposta:** escreva um rascunho em `lia/rascunhos/caixa-<gmail|slack>-<AAAAMMDDHH>-<n>.md` no modelo de sempre (`tarefa: caixa-...`, `canal: email` ou `slack`) e acrescente a pessoa em `respostas-pendentes.md`. Para Slack, uma versão curta basta.
 6. **Pede uma ação além de responder:** acrescente uma sugestão em `lia/sugestoes-para-otavio.json`.
 7. **Avise no chat** (`lia/conversa.json`) só se houver algo em "precisa de resposta": UMA mensagem `de: "lia"` (sem `respondida`) com uma linha por item (nome e assunto) e "Rascunhos em lia/rascunhos/caixa-...". Nada de conteúdo das mensagens.
-8. **Atualize** `lia/caixa-estado.json` com o horário de agora e os ids vistos.
+8. **Atualize** `lia/caixa-estado.json` com o horário de agora e os ids vistos, e regrave `lia/caixa-resumo.json`.
 9. **Relatório** para a sessão principal:
 
 ```

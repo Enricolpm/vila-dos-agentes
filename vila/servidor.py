@@ -24,6 +24,9 @@ import threading
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ao_vivo  # noqa: E402  respostas na hora e dados dos painéis
+
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(RAIZ)
 AGENTES = os.path.join(RAIZ, "agentes")
@@ -93,6 +96,8 @@ def resolver_conflito():
 
 
 def sincronizar():
+    if ao_vivo.ocupado():   # não mexe no git enquanto um agente está escrevendo nos arquivos
+        return
     with TRAVA:
         git("add", "vila/agentes")
         if git("diff", "--cached", "--quiet")[0] != 0:
@@ -183,6 +188,10 @@ class Vila(SimpleHTTPRequestHandler):
         caminho = self.path.split("?")[0]
         if caminho == "/api/tarefas":
             return self.responder(200, ler(TAREFAS))
+        if caminho == "/api/status":
+            return self.responder(200, ao_vivo.status())
+        if caminho == "/api/painel":
+            return self.responder(200, ao_vivo.painel())
         if caminho.startswith("/api/chat/"):
             quem = caminho.rsplit("/", 1)[-1]
             if quem not in CHATS:
@@ -233,6 +242,8 @@ class Vila(SimpleHTTPRequestHandler):
                     return self.responder(400, {"erro": "ação desconhecida"})
                 gravar(TAREFAS, lista)
                 SYNC_AGORA.set()
+                if acao == "nova":
+                    ao_vivo.pedir("otavio")   # o Otávio já faz a triagem
                 return self.responder(200, lista)
 
         if caminho.startswith("/api/chat/"):
@@ -247,6 +258,7 @@ class Vila(SimpleHTTPRequestHandler):
                 lista.append({"id": novo_id(), "de": "prefeito", "texto": texto, "em": agora(), "respondida": False})
                 gravar(CHATS[quem], lista)
                 SYNC_AGORA.set()
+                ao_vivo.pedir(quem)   # o agente responde na hora
                 return self.responder(200, lista)
 
         return self.responder(404, {"erro": "não encontrado"})
@@ -260,4 +272,13 @@ if __name__ == "__main__":
         print("Sincronizando com o GitHub a cada minuto.")
     else:
         print("Sem repositório git: rodando só no PC, sem sincronizar.")
+    ao_vivo.iniciar(SYNC_AGORA.set)
+    if ao_vivo.disponivel():
+        print("Respostas na hora: ligadas (Claude Code encontrado).")
+        # responde o que ficou pendente enquanto a página estava fechada
+        for quem in ("otavio", "lia"):
+            if any(m.get("de") == "prefeito" and m.get("respondida") is False for m in ler(CHATS[quem])):
+                ao_vivo.pedir(quem)
+    else:
+        print("Respostas na hora: desligadas. Instale o Claude Code (comando `claude`) e reinicie o servidor.")
     ThreadingHTTPServer(("127.0.0.1", porta), Vila).serve_forever()

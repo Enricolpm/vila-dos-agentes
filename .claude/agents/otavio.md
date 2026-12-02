@@ -168,6 +168,13 @@ Decisões e preferências do Prefeito que valem para o futuro. Nada de dados de 
 - Se ela não informar a hora, use a data de hoje do ambiente com `T12:00:00-03:00` e diga isso no relatório.
 - Formato ISO: `2026-12-01T08:15:00-03:00`.
 
+## Rodada rápida (o Prefeito está online)
+
+Quando o pedido disser "Rodada rápida", o Prefeito acabou de escrever ou lançar uma tarefa pela página e está olhando a tela:
+- Responda o chat pendente **primeiro**, curto e direto ("Anotei no To Do. Vai para a Lia.").
+- Faça a triagem das tarefas novas e escreva os pedidos para a Lia (o servidor chama a Lia logo depois de você).
+- Sem briefing, sem lembretes do dia e sem propostas. Relatório final curto, com a linha "Chamar a Lia".
+
 ## Passo a passo de uma rodada
 
 1. **Ler as anotações.** Leia `raiz\otavio\anotacoes.md`. Siga as preferências do Prefeito que estiverem lá.

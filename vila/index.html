@@ -179,6 +179,17 @@
     width: 8px; height: 8px; border-radius: 50%;
     background: var(--c, #c98b72); opacity: .8;
   }
+  /* dados vivos dos painéis (bandeja, varal, escaninhos, briefing, quadro) */
+  .painel .itens li .t { font-weight: 700; }
+  .painel .itens li .s { display: block; margin-top: 2px; font-size: 12.5px; color: var(--grafite-2); }
+  .painel .itens li a { color: inherit; font-weight: 700; font-size: 12.5px; text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; }
+  .painel .itens li.urgente::before { background: #c0563b; opacity: 1; }
+  .painel .itens li.ok::before { background: #7a9a3a; }
+  .painel .itens .vazio-item { padding: 6px 0 0; font-size: 14px; color: var(--grafite-2); }
+  .painel .itens pre { white-space: pre-wrap; font: 13.5px/1.5 inherit; font-family: inherit; margin: 6px 0 0; }
+  .estado.trabalhando { background: #fde9c8; color: #7a4b12; }
+  .estado.trabalhando::before { background: #e08a1e; animation: pisca 1s infinite; }
+  @keyframes pisca { 50% { opacity: .25; } }
   .regras {
     margin-top: 22px; padding: 12px 14px;
     border-radius: 12px; background: var(--creme-2);
@@ -455,6 +466,7 @@
   <div class="corpo">
     <span class="estado" id="p-estado"></span>
     <p id="p-resumo"></p>
+    <div id="p-itens" class="itens"></div>
     <div id="p-faz"></div>
     <button class="entrar-btn" id="p-entrar" hidden>Entrar</button>
     <div class="regras" id="p-regras">Regras da vila: e-mails e mensagens ficam sempre como rascunho, nada é publicado nem gasto sem o seu sim, e dados de clientes não saem daqui.</div>
@@ -523,10 +535,10 @@
 
 <div class="coords depurar" id="coords">mova o mouse</div>
 
-<script src="mapa.js?v=46"></script>
-<script src="chao.js?v=46"></script>
-<script src="personagens.js?v=46"></script>
-<script src="salas.js?v=46"></script>
+<script src="mapa.js?v=47"></script>
+<script src="chao.js?v=47"></script>
+<script src="personagens.js?v=47"></script>
+<script src="salas.js?v=47"></script>
 <script>
 (() => {
   const M = window.VILA_MAPA;
@@ -605,15 +617,25 @@
   const SALAS = window.VILA_SALAS || {};
   const botaoEntrar = document.getElementById('p-entrar');
   // preenche o painel lateral (casa do mapa ou objeto de uma sala)
-  function preencher({ cor, icone: ic, rosto = null, nome, papel, estado, resumo, faz, regras = true, entrar = null, conversar = null }) {
+  // dados vivos dos painéis: vêm de /api/painel (arquivos em agentes/), atualizados a cada 10 s
+  let dadosPainel = null, painelVivo = null, painelBase = null;
+  function preencher(opcoes) {
+    let { cor, icone: ic, rosto = null, nome, papel, estado, resumo, faz, regras = true, entrar = null, conversar = null, vivo = null } = opcoes;
+    painelVivo = vivo; painelBase = opcoes;
+    const v = vivo ? dadosVivos(vivo) : null;
+    if (v && v.estado) estado = v.estado;
+    desenharItens(v ? v.secoes : null);
     fecharTarefas(false);
     painel.style.setProperty('--c', cor);
     const pic = document.getElementById('p-ic'); pic.classList.toggle('foto', !!rosto);
     if (rosto) { pic.textContent = ''; const im = new Image(); im.src = rosto; im.alt = ''; pic.appendChild(im); } else pic.innerHTML = icone(ic);
     document.getElementById('p-nome').textContent = nome;
     document.getElementById('p-papel').textContent = papel || '';
+    if (conversar && agenteTrabalhando(conversar)) estado = `Agora: ${NOMES_AG[conversar] || ''} está trabalhando no seu pedido…`;
     const est = document.getElementById('p-estado');
-    est.textContent = estado || ''; est.hidden = !estado; est.classList.toggle('ativo', /trabalhando|^Agora:/i.test(estado || ''));
+    est.textContent = estado || ''; est.hidden = !estado;
+    est.classList.toggle('trabalhando', /está trabalhando|escrevendo/i.test(estado || ''));
+    est.classList.toggle('ativo', !est.classList.contains('trabalhando') && /trabalhando|^Agora:|esperando o seu sim|Última olhada/i.test(estado || ''));
     document.getElementById('p-resumo').textContent = resumo || '';
     const fz = document.getElementById('p-faz');
     fz.textContent = '';
@@ -633,8 +655,144 @@
     painel.setAttribute('aria-hidden', 'false');
     document.getElementById('fechar').focus({ preventScroll: true });
   }
+  // ---------- dados vivos: cada painel com "vivo" mostra o que está nos arquivos da vila ----------
+  const NOMES_AG = { otavio: 'Otávio', lia: 'Lia' };
+  const agenteTrabalhando = (id) => !!(dadosPainel && dadosPainel.status && dadosPainel.status.trabalhando && dadosPainel.status.trabalhando[id]);
+  const diaMes = (iso) => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7) : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); };
+  const desde = (iso) => {
+    if (!iso) return '';
+    const dias = Math.floor((Date.now() - new Date(iso + (iso.length === 10 ? 'T12:00:00-03:00' : '')).getTime()) / 86400000);
+    return !isFinite(dias) ? '' : dias <= 0 ? 'desde hoje' : dias === 1 ? 'há 1 dia' : `há ${dias} dias`;
+  };
+  const arqDe = (s) => { const m = /\b((?:lia|otavio)\/(?:rascunhos|entregas|briefing)\/[\w.-]+\.md)\b/.exec(s || ''); return m ? 'agentes/' + m[1] : null; };
+  const linha = (t, s = '', link = null, cls = '') => ({ t, s, link, cls });
+  const TIPOS = { resposta: 'precisa de resposta', acao: 'pede uma ação', saber: 'bom saber' };
+
+  function dadosVivos(tipo) {
+    const d = dadosPainel;
+    if (!d) return { estado: comArquivos ? 'Carregando…' : 'Abra a vila pelo servidor.py para ver os dados', secoes: [] };
+    const tarefas = Array.isArray(d.tarefas) ? d.tarefas : [];
+    const abertas = tarefas.filter(t => t.status !== 'feita');
+    const ultimo = (t) => { const a = Array.isArray(t.andamento) && t.andamento.length ? t.andamento[t.andamento.length - 1] : null; return a ? `${NOMES[a.quem] || a.quem || ''}: ${a.texto || ''}` : ''; };
+    const arqTarefa = (t) => [...(t.andamento || [])].reverse().map(x => arqDe(x.texto)).find(Boolean) || null;
+    const ag = (d.estado && d.estado.agentes) || {};
+    const caixa = d.caixa || {};
+    switch (tipo) {
+      case 'bandeja-prefeito': {
+        const prontas = abertas.filter(t => t.situacao === 'pronta para o Prefeito');
+        const perguntas = abertas.filter(t => t.situacao === 'esperando o Prefeito');
+        const n = prontas.length + perguntas.length;
+        return { estado: n ? `${n} esperando o seu sim` : 'Vazia: nada esperando você',
+          secoes: [
+            { titulo: 'Prontas para você aprovar', vazio: 'Nada pronto agora.',
+              itens: prontas.map(t => linha(t.texto, ultimo(t), arqTarefa(t), 'urgente')) },
+            { titulo: 'Esperando uma resposta sua', vazio: 'Nenhuma pergunta pendente.',
+              itens: perguntas.map(t => linha(t.texto, ultimo(t), arqTarefa(t))) },
+            { nota: 'Para aprovar: copie o rascunho e envie você mesmo, depois marque a tarefa como feita no To Do. Para responder uma pergunta, escreva no chat do Otávio.' }
+          ] };
+      }
+      case 'bandeja-lia': {
+        const rs = Array.isArray(d.rascunhos) ? d.rascunhos : [];
+        return { estado: rs.length ? `${rs.length} rascunho${rs.length > 1 ? 's' : ''} da Lia` : 'Vazia',
+          secoes: [{ titulo: 'Rascunhos', vazio: 'Nenhum rascunho ainda.',
+            itens: rs.slice(0, 12).map(r => linha(r.titulo, [r.para && 'para ' + r.para, r.canal, diaMes(r.em)].filter(Boolean).join(' · '), r.caminho)) },
+            { nota: 'Nada sai daqui sozinho: abra o rascunho, copie e envie você mesmo.' }] };
+      }
+      case 'varal': {
+        const ps = Array.isArray(d.pendentes) ? d.pendentes : [];
+        return { estado: ps.length ? `${ps.length} pessoa${ps.length > 1 ? 's' : ''} esperando você` : 'Ninguém esperando',
+          secoes: [{ titulo: 'Esperando resposta', vazio: 'Ninguém esperando resposta.',
+            itens: ps.map(p => linha(`${p.nome}: ${p.assunto}`, [p.canal, desde(p.desde)].filter(Boolean).join(' · '), null,
+              p.desde && (Date.now() - new Date(p.desde + 'T12:00:00-03:00')) > 2 * 86400000 ? 'urgente' : '')) }] };
+      }
+      case 'gmail': case 'slack': {
+        const c = caixa[tipo];
+        if (!caixa.em || !c) return { estado: 'Ainda sem verificação', secoes: [{ nota: 'A Lia olha o ' + (tipo === 'gmail' ? 'Gmail' : 'Slack') + ' de hora em hora, das 7h à 0h (só leitura). O resumo aparece aqui depois da próxima rodada.' }] };
+        const imp = Array.isArray(c.importantes) ? c.importantes : [];
+        return { estado: c.erro ? `Problema na última olhada: ${c.erro}` : `Última olhada ${haQuanto(caixa.em)}: ${c.novos || 0} novos, ${imp.length} importantes`,
+          secoes: [{ titulo: 'O que importa', vazio: 'Nada importante desde a última olhada.',
+            itens: imp.map(i => linha(`${i.quem}: ${i.assunto}`, TIPOS[i.tipo] || '', i.rascunho ? 'agentes/' + i.rascunho : null, i.tipo === 'resposta' ? 'urgente' : '')) },
+            c.restante ? { nota: `Mais ${c.restante} sem importância (avisos, newsletters, automáticos).` } : null].filter(Boolean) };
+      }
+      case 'whatsapp': {
+        const w = caixa.whatsapp;
+        if (!w || !w.em) return { estado: 'Pela rotina do WhatsApp no PC', secoes: [{ nota: 'O relatório do WhatsApp roda no seu Chrome (WhatsApp Web) e por enquanto chega só como mensagem, sem gravar aqui.' }] };
+        const imp = Array.isArray(w.importantes) ? w.importantes : [];
+        return { estado: `Última olhada ${haQuanto(w.em)}`, secoes: [{ titulo: 'O que importa', vazio: 'Nada importante.', itens: imp.map(i => linha(`${i.quem}: ${i.assunto}`, TIPOS[i.tipo] || '')) }] };
+      }
+      case 'briefing': {
+        const b = d.briefing;
+        if (!b) return { estado: 'Ainda sem briefing', secoes: [{ nota: 'O Otávio escreve o briefing nos dias úteis, na primeira rodada depois das 7h.' }] };
+        const hoje = b.data === hojeISO();
+        return { estado: hoje ? 'Briefing de hoje' : `Último briefing: ${diaMes(b.data)}`,
+          secoes: [{ titulo: 'Briefing', texto: b.texto.replace(/^# .*\n+/, ''), link: b.caminho }] };
+      }
+      case 'quadro': {
+        const col = (f) => abertas.filter(f);
+        const pedido = col(t => !t.situacao || t.situacao === 'nova');
+        const andando = col(t => t.situacao === 'encaminhada' || t.situacao === 'em andamento');
+        const pronto = col(t => t.situacao === 'pronta para o Prefeito' || t.situacao === 'esperando o Prefeito');
+        const it = (t) => linha(t.texto, [t.responsavel && (NOMES[t.responsavel] || t.responsavel), t.prazo && 'até ' + dataCurta(t.prazo)].filter(Boolean).join(' · '), arqTarefa(t));
+        return { estado: `${abertas.length} tarefa${abertas.length === 1 ? '' : 's'} aberta${abertas.length === 1 ? '' : 's'}`,
+          secoes: [{ titulo: `Pedido (${pedido.length})`, vazio: 'Nada novo.', itens: pedido.map(it) },
+                   { titulo: `Em andamento (${andando.length})`, vazio: 'Nada em andamento.', itens: andando.map(it) },
+                   { titulo: `Pronto, esperando você (${pronto.length})`, vazio: 'Nada esperando.', itens: pronto.map(t => Object.assign(it(t), { cls: 'urgente' })) }] };
+      }
+      case 'mapa': {
+        const quem = ['otavio', 'lia'].map(id => {
+          const a = ag[id] || {};
+          const agora = agenteTrabalhando(id);
+          return linha(`${NOMES_AG[id]}: ${agora ? 'trabalhando agora' : (a.fazendo || 'esperando novos pedidos')}`, a.em ? haQuanto(a.em) : '', null, agora ? 'urgente' : 'ok');
+        });
+        const ult = d.estado && d.estado.ultimaRodada;
+        return { estado: ult ? `Última rodada ${haQuanto(ult)}` : 'Sem rodadas ainda',
+          secoes: [{ titulo: 'Quem está trabalhando', itens: quem },
+                   { titulo: 'Casas ainda sem diretor', itens: [linha('Financeiro, Mercado, Viagens, Tempo, Redes e P&D', 'por enquanto o Otávio cobre o que for seguro')] }] };
+      }
+    }
+    return null;
+  }
+  function desenharItens(secoes) {
+    const box = document.getElementById('p-itens'); box.textContent = '';
+    (secoes || []).forEach(s => {
+      if (s.titulo) { const h = document.createElement('h3'); h.textContent = s.titulo; box.appendChild(h); }
+      if (s.texto) {
+        const pre = document.createElement('pre'); pre.textContent = s.texto; box.appendChild(pre);
+        if (s.link) { const a = document.createElement('a'); a.href = s.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'abrir inteiro'; box.appendChild(a); }
+      }
+      if (s.itens) {
+        if (!s.itens.length) { const p = document.createElement('div'); p.className = 'vazio-item'; p.textContent = s.vazio || 'Nada.'; box.appendChild(p); }
+        else {
+          const ul = document.createElement('ul');
+          s.itens.forEach(i => {
+            const li = document.createElement('li'); if (i.cls) li.className = i.cls;
+            const t = document.createElement('span'); t.className = 't'; t.textContent = i.t; li.appendChild(t);
+            if (i.link) { const a = document.createElement('a'); a.href = i.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'abrir'; li.appendChild(a); }
+            if (i.s) { const s2 = document.createElement('span'); s2.className = 's'; s2.textContent = i.s; li.appendChild(s2); }
+            ul.appendChild(li);
+          });
+          box.appendChild(ul);
+        }
+      }
+      if (s.nota) { const p = document.createElement('div'); p.className = 'regras'; p.style.marginTop = '14px'; p.textContent = s.nota; box.appendChild(p); }
+    });
+  }
+  async function buscarPainel() {
+    if (!comArquivos) return;
+    try {
+      const r = await fetch('/api/painel', { cache: 'no-store' }); if (!r.ok) return;
+      const novo = await r.json();
+      const mudou = JSON.stringify(novo) !== JSON.stringify(dadosPainel);
+      dadosPainel = novo;
+      if (mudou && painel.classList.contains('aberto') && painelBase) preencher(painelBase);
+      if (mudou && chatAberto()) desenharChat();
+    } catch (e) {}
+  }
+  setTimeout(buscarPainel, 1200);
+  setInterval(buscarPainel, 5000);
+
   // casas cujo agente já existe (em .claude/agents)
-  const CONTRATADOS = { prefeitura: 'Otávio trabalhando: roda quando você pede "rode a vila"', comunicacao: 'Lia trabalhando: escreve rascunhos a pedido do Otávio' };
+  const CONTRATADOS = { prefeitura: 'Otávio trabalhando: responde na hora quando você escreve', comunicacao: 'Lia trabalhando: lê Gmail e Slack de hora em hora e responde na hora no chat' };
   function abrir(id) {
     const a = porId[id]; if (!a) return;
     aberta = id;
@@ -1264,7 +1422,9 @@
     document.getElementById('todo-feitas-tit').textContent = `Feitas (${feitas.length})`;
     document.getElementById('btn-todo-qtd').textContent = abertas.length ? String(abertas.length) : '';
     document.getElementById('todo-regra').textContent = comArquivos
-      ? 'As tarefas ficam em agentes/otavio/tarefas.json. O Otávio decide quem faz e atualiza o andamento a cada rodada da vila (peça "rode a vila" no Claude). Nada é enviado, pago ou publicado sem o seu sim.'
+      ? ((dadosPainel && dadosPainel.status && dadosPainel.status.imediato)
+        ? 'Ao lançar uma tarefa, o Otávio já faz a triagem na hora (uns 20 a 40 segundos) e chama a Lia se for comunicação. Com o PC desligado, a rodada de hora em hora cuida. Nada é enviado, pago ou publicado sem o seu sim.'
+        : 'O Otávio faz a triagem na rodada de hora em hora. Para triagem na hora, instale o Claude Code no PC e reinicie o servidor da vila. Nada é enviado, pago ou publicado sem o seu sim.')
       : 'Sem o servidor da vila, as tarefas ficam só neste navegador e os agentes não as veem. Abra a vila pelo servidor.py para o Otávio receber.';
   }
   todoForm.addEventListener('submit', (e) => {
@@ -1386,7 +1546,9 @@
       d.append(document.createElement('br'), b);
     }
     const h = document.createElement('span'); h.className = 'hora';
-    h.textContent = hora(m.em) + (comArquivos && deMim(m) && m.respondida === false ? ' · entregue, aguardando a rodada da vila' : '');
+    const imediato = dadosPainel && dadosPainel.status && dadosPainel.status.imediato;
+    h.textContent = hora(m.em) + (comArquivos && deMim(m) && m.respondida === false
+      ? (imediato ? ' · entregue' : ' · entregue; responde na próxima rodada (de hora em hora)') : '');
     d.append(h);
     return d;
   }
@@ -1408,8 +1570,12 @@
     if (retEle.rostos !== a.C.rostos) { retEle.rostos = a.C.rostos; retEle.mostrar('neutro'); }
     const artigo = a.id === 'lia' ? 'a' : 'o';
     chatTexto.placeholder = `Escreva para ${artigo} ${a.nome}…`;
+    const st = dadosPainel && dadosPainel.status;
+    const imediato = st && st.imediato;
     document.getElementById('chat-nota').textContent = comArquivos
-      ? `A conversa fica em agentes/${a.id}/conversa.json. ${artigo === 'a' ? 'A' : 'O'} ${a.nome} responde na próxima rodada da vila (peça "rode a vila" no Claude). Enter envia.`
+      ? (imediato
+        ? `${artigo === 'a' ? 'A' : 'O'} ${a.nome} responde na hora, em uns 20 a 40 segundos. Enter envia.`
+        : `${artigo === 'a' ? 'A' : 'O'} ${a.nome} responde na próxima rodada (de hora em hora). Para resposta na hora, instale o Claude Code no PC e reinicie o servidor da vila. Enter envia.`)
       : `Sem o servidor da vila, ${artigo} ${a.nome} não recebe as mensagens: a conversa fica só neste navegador. Enter envia.`;
     const lista = conversas[a.id] || [];
     chatMsgs.textContent = '';
@@ -1417,6 +1583,18 @@
       const v = document.createElement('p'); v.className = 'vazio-chat';
       v.textContent = `Comece a conversa com ${artigo} ${a.nome}.`; chatMsgs.appendChild(v);
     } else lista.forEach(m => chatMsgs.appendChild(balao(m)));
+    // "escrevendo…" enquanto o agente trabalha (ou vai trabalhar) na resposta
+    const esperando = lista.some(m => deMim(m) && m.respondida === false);
+    const naFila = st && ((st.trabalhando && st.trabalhando[a.id]) || (st.fila || []).includes(a.id) || (a.id === 'lia' && (st.fila || []).includes('otavio')));
+    if (comArquivos && imediato && (naFila || (esperando && st && st.trabalhando && Object.keys(st.trabalhando).length))) {
+      const dig = document.createElement('div'); dig.className = 'digitando';
+      dig.textContent = st.trabalhando && st.trabalhando[a.id] ? `${a.nome} está escrevendo…` : `${a.nome} já vai responder…`;
+      chatMsgs.appendChild(dig);
+    } else if (comArquivos && imediato && esperando && st && st.erro) {
+      const dig = document.createElement('div'); dig.className = 'digitando';
+      dig.textContent = `${a.nome} não conseguiu responder agora. Tente mandar de novo.`;
+      chatMsgs.appendChild(dig);
+    }
     chatMsgs.scrollTop = chatMsgs.scrollHeight;
   }
   // com o servidor: busca a conversa no arquivo e anima quando chega resposta nova
@@ -1444,7 +1622,7 @@
     const h = humor(texto);
     retEu.falar(); retEu.mostrar(h === 'neutro' ? 'feliz' : h, 2600);
     if (comArquivos) {
-      try { conversas[a.id] = await api('/api/chat/' + a.id, { texto }); desenharChat(); retEle.mostrar('pensativo', 3000); }
+      try { conversas[a.id] = await api('/api/chat/' + a.id, { texto }); await buscarPainel(); desenharChat(); retEle.mostrar('pensativo', 3000); }
       catch (err) { chatTexto.value = texto; document.getElementById('chat-nota').textContent = 'Não consegui entregar a mensagem: o servidor da vila não respondeu.'; }
       return;
     }

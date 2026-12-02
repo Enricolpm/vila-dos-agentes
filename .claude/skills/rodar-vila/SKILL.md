@@ -79,6 +79,10 @@ Leia o arquivo (se não existir, comece com `{}`) e regrave com JSON válido (UT
 4. Se o rebase der conflito num arquivo JSON: `git rebase --abort`, anote o que esta rodada mudou (com `git diff origin/main -- vila/agentes`), faça `git fetch` e `git reset --hard origin/main`, e refaça só as mudanças desta rodada em cima da versão nova (nunca apague tarefa ou mensagem que a página gravou). Depois commit e push.
 5. Nunca use `git push --force`.
 
+## Respostas na hora (página aberta no PC)
+
+Quando o Prefeito escreve no chat ou lança uma tarefa pela página, o `vila/servidor.py` (com `vila/ao_vivo.py`) chama o Claude Code do PC na hora: o agente do chat responde ("Rodada rápida"), e o Otávio, se encaminhar algo, chama a Lia em seguida. Essas rodadas rápidas não fazem git (o servidor sincroniza) nem verificação da caixa. A rodada de hora em hora continua fazendo tudo, inclusive com o PC desligado.
+
 ## 7. Contar ao Prefeito
 
 Em poucas linhas e em português: o que a caixa trouxe (o relatório da Lia), tarefas encaminhadas e para quem, rascunhos prontos (com o caminho), o que espera a decisão dele, respostas no chat, e a revisão do dia se houve. Na rodada automática sem novidades, uma linha só.

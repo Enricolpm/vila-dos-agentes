@@ -1,0 +1,21 @@
+﻿{
+  "imagem": "caminhada.png",
+  "origem": "caminhada-original.webp (Nano Banana), recortada sem o magenta e corrigida à mão",
+  "quadro": { "largura": 200, "altura": 250 },
+  "colunas": 3,
+  "linhas": { "baixo": 0, "cima": 1, "direita": 2, "esquerda": 3, "extras": 4 },
+  "animacoes": {
+    "andar": { "quadros": [0, 1, 2, 1] },
+    "parado": { "linha": 0, "quadro": 1 },
+    "acenar": { "linha": 4, "quadro": 0 },
+    "entregar": { "linha": 4, "quadro": 1, "obs": "quando traz algo para o Prefeito aprovar" },
+    "ler": { "linha": 4, "quadro": 2, "obs": "quando está olhando a caixa de entrada" }
+  },
+  "ajustes": [
+    "todas as linhas com a mesma altura (228 px, um pouco mais baixa que o Prefeito)",
+    "o mesmo rosto nos três quadros de frente e nos três de perfil",
+    "envelope trazido do aceno para a mão direita nos quadros de frente",
+    "parado: corpo do primeiro passo (a bolsa tinha sumido) com as pernas juntas",
+    "perfil: no passo 3 a perna da frente vira a de longe; a esquerda é a direita espelhada"
+  ]
+}

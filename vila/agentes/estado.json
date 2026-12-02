@@ -1,0 +1,13 @@
+{
+  "ultimaRodada": "2026-12-01T19:33:00-03:00",
+  "resumo": "Convite do BNI: a Lia escreveu três versões e o Otávio deixou pronto para o Prefeito.",
+  "agentes": {
+    "otavio": { "fazendo": "Rascunho do convite do BNI pronto para o senhor conferir", "humor": "feliz", "em": "2026-12-01T19:33:00-03:00" },
+    "lia": { "fazendo": "Esperando novos pedidos", "humor": "feliz", "em": "2026-12-01T19:31:00-03:00" }
+  },
+  "historico": [
+    { "em": "2026-12-01T19:33:00-03:00", "quem": "otavio", "texto": "Conferiu o rascunho do convite do BNI e deixou pronto para o Prefeito" },
+    { "em": "2026-12-01T19:31:00-03:00", "quem": "lia", "texto": "Escreveu três versões do convite do BNI (formal, próxima e curtinha)" },
+    { "em": "2026-12-01T19:27:00-03:00", "quem": "otavio", "texto": "Respondeu o teste no chat e encaminhou o convite do BNI para a Lia" }
+  ]
+}

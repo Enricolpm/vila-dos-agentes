@@ -1,0 +1,1703 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vila dos Agentes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --musgo: #26301f;
+    --creme: #f5efe1;
+    --creme-2: #ebe3d0;
+    --grafite: #3a3832;
+    --grafite-2: #6b665b;
+    --linha: rgba(58, 56, 50, .12);
+    --sombra: 0 6px 20px rgba(20, 24, 14, .28);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(120% 90% at 50% 45%, #33402a 0%, var(--musgo) 70%);
+    color: var(--grafite);
+    font-family: Nunito, ui-rounded, "Segoe UI", system-ui, sans-serif;
+    overflow: hidden;
+  }
+
+  /* ---------- palco e mapa ---------- */
+  .palco {
+    position: fixed; inset: 0;
+    display: grid; place-items: center;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  .palco::-webkit-scrollbar { display: none; }
+  .mapa {
+    position: relative;
+    width: min(100vw, calc(100vh * 2000 / 1116));
+    aspect-ratio: 2000 / 1116;
+    container-type: inline-size;
+  }
+  /* tela em pé (celular): a vila ocupa a altura toda e rola para os lados */
+  @media (max-aspect-ratio: 5/4) {
+    .palco { place-items: center start; }
+    .mapa { width: auto; height: 100vh; }
+  }
+  .mapa img {
+    display: block; width: 100%; height: 100%;
+    filter: saturate(.94);
+    user-select: none; -webkit-user-drag: none;
+  }
+  .mapa::after { /* borda suave que funde a floresta ao fundo */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 6cqw 1.5cqw rgba(38, 48, 31, .55);
+  }
+
+  /* ---------- áreas clicáveis (svg nas coordenadas da imagem) ---------- */
+  .camada { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .zona {
+    fill: rgba(255, 238, 196, 0);
+    stroke: rgba(255, 244, 218, 0);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    cursor: pointer;
+    transition: fill .25s, stroke .25s;
+    outline: none;
+  }
+  .zona.ativa, .zona:focus-visible {
+    fill: rgba(255, 238, 196, .13);
+    stroke: rgba(255, 244, 218, .55);
+  }
+
+  /* ---------- etiquetas ---------- */
+  .rotulo {
+    position: absolute; z-index: 2000;
+    transform: translate(-50%, -50%);
+    display: inline-flex; align-items: center; gap: .45em;
+    padding: .32em .75em .32em .34em;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    background: rgba(245, 239, 225, .93);
+    box-shadow: var(--sombra);
+    color: var(--grafite);
+    font: 700 clamp(10px, .78cqw, 15px)/1.1 inherit;
+    font-family: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform .25s ease, background .25s, opacity .2s ease;
+    /* escondida: só aparece ao passar o mouse na área do prédio (ou quando o Prefeito chega na porta) */
+    opacity: 0;
+    pointer-events: none;
+  }
+  .rotulo .ic {
+    width: 1.75em; height: 1.75em; flex: none;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--c);
+    color: #fffaf0;
+  }
+  .rotulo .ic svg { width: 1.05em; height: 1.05em; }
+  .rotulo.ativa, .rotulo:focus-visible {
+    transform: translate(-50%, -62%);
+    background: var(--creme);
+    outline: none;
+    opacity: 1;
+  }
+  body.debug .rotulo { opacity: 1; }
+  .rotulo.livre {
+    background: rgba(245, 239, 225, .8);
+    border-style: dashed; border-color: rgba(58, 56, 50, .3);
+    color: var(--grafite-2);
+    font-weight: 600;
+    box-shadow: none;
+  }
+
+  /* ---------- painel da casa ---------- */
+  .painel {
+    position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 10;
+    width: min(380px, calc(100vw - 24px));
+    display: flex; flex-direction: column;
+    border-radius: 20px;
+    background: var(--creme);
+    box-shadow: 0 18px 50px rgba(15, 20, 10, .4);
+    transform: translateX(calc(100% + 24px));
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+    overflow: hidden;
+  }
+  .painel.aberto { transform: none; }
+  .painel header {
+    position: relative;
+    padding: 22px 22px 18px;
+    background: linear-gradient(160deg, var(--c, #c98b72), color-mix(in srgb, var(--c, #c98b72) 70%, #3a3832));
+    color: #fffaf0;
+  }
+  .painel .fechar {
+    position: absolute; top: 14px; right: 14px;
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 0; background: rgba(255, 250, 240, .22); color: inherit;
+    font-size: 20px; line-height: 1; cursor: pointer;
+  }
+  .painel .fechar:hover { background: rgba(255, 250, 240, .35); }
+  .painel .ic-g {
+    width: 46px; height: 46px; border-radius: 14px;
+    display: grid; place-items: center;
+    background: rgba(255, 250, 240, .22);
+    margin-bottom: 12px;
+  }
+  .painel .ic-g svg { width: 24px; height: 24px; }
+  .painel .ic-g.foto { overflow: hidden; place-items: start center; background: #e6d6bb; }
+  .painel .ic-g.foto img { width: 74%; margin-top: 2px; }
+  .painel h2 { margin: 0; font-size: 22px; font-weight: 800; }
+  .painel .papel { margin-top: 2px; font-size: 14px; opacity: .9; font-weight: 600; }
+  .painel .corpo { padding: 18px 22px 22px; overflow: auto; flex: 1; }
+  .estado {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: 999px;
+    background: var(--creme-2); color: var(--grafite-2);
+    font-size: 12.5px; font-weight: 700;
+  }
+  .estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #c7b98f; }
+  .estado.ativo { background: #e3ebcc; color: #4f5d22; }
+  .estado.ativo::before { background: #7a9a3a; }
+  .painel p { margin: 14px 0 0; font-size: 15px; line-height: 1.5; }
+  .painel h3 {
+    margin: 22px 0 8px;
+    font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--grafite-2);
+  }
+  .painel ul { margin: 0; padding: 0; list-style: none; }
+  .painel li {
+    position: relative; padding: 9px 0 9px 22px;
+    border-bottom: 1px solid var(--linha);
+    font-size: 14.5px; line-height: 1.4;
+  }
+  .painel li:last-child { border-bottom: 0; }
+  .painel li::before {
+    content: ""; position: absolute; left: 3px; top: 15px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--c, #c98b72); opacity: .8;
+  }
+  .regras {
+    margin-top: 22px; padding: 12px 14px;
+    border-radius: 12px; background: var(--creme-2);
+    font-size: 13px; line-height: 1.45; color: var(--grafite-2);
+  }
+
+  /* ---------- modo de conferência (tecla D) ---------- */
+  .depurar { display: none; }
+  body.debug .depurar { display: inline; }
+  body.debug .zona { fill: rgba(205, 242, 75, .10); stroke: rgba(205, 242, 75, .9); stroke-dasharray: 10 8; }
+  .chao-depuracao {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; opacity: .35; image-rendering: pixelated;
+    display: none;
+  }
+  body.debug .chao-depuracao { display: block; }
+
+  /* ---------- personagem ---------- */
+  .boneco {
+    position: absolute; left: 0; top: 0;
+    /* --s: menor ao fundo da sala (perspectiva); os pés ficam no ponto (left, top) */
+    transform: translate(-50%, -100%) scale(var(--s, 1));
+    transform-origin: 50% 100%;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .boneco::before { /* sombra no chão */
+    content: ""; position: absolute; left: 50%; bottom: -.12cqw;
+    width: 120%; height: .5cqw;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(25, 20, 10, .42), rgba(25, 20, 10, 0));
+  }
+  /* partes do cenário que passam na frente do personagem (pás do moinho, torre do ateliê) */
+  .frente { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+  .frente.na-frente { z-index: 30; }
+  .frente img { display: block; width: 100%; height: 100%; }
+
+  /* ---------- salas por dentro ---------- */
+  .mapa.sala {
+    width: min(100vw, calc(100vh * var(--ar)));
+    aspect-ratio: var(--ar);
+  }
+  @media (max-aspect-ratio: 5/4) { .mapa.sala { width: auto; height: 100vh; } }
+  .mapa[hidden] { display: none; }
+  .veu {
+    position: fixed; inset: 0; z-index: 9;
+    background: #1d2418; opacity: 0; pointer-events: none;
+    transition: opacity .22s ease;
+  }
+  .veu.on { opacity: 1; }
+  .painel .entrar-btn {
+    margin-top: 16px; padding: 10px 16px; border: 0; border-radius: 999px;
+    background: var(--c, #c98b72); color: #fffaf0;
+    font: 800 14px/1 inherit; font-family: inherit; cursor: pointer;
+  }
+  .painel .entrar-btn:hover { filter: brightness(1.06); }
+  .boneco .sprite {
+    position: relative;
+    width: 100%; height: 100%;
+    background-repeat: no-repeat;
+    transform-origin: 50% 100%;
+  }
+  .boneco.parado .sprite { animation: respirar 3.2s ease-in-out infinite; }
+  @keyframes respirar { 50% { transform: scaleY(1.018); } }
+
+  /* ---------- cartão do Prefeito ---------- */
+  .cartao {
+    position: fixed; left: 14px; bottom: 14px; z-index: 6;
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 14px 8px 8px;
+    border-radius: 999px;
+    background: rgba(245, 239, 225, .94);
+    box-shadow: var(--sombra);
+    max-width: calc(100vw - 28px);
+  }
+  .cartao .rosto {
+    position: relative; flex: none;
+    width: 58px; height: 58px; border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #f3e6cf, #d9c7a6);
+  }
+  .cartao .rosto img {
+    position: absolute; left: 50%; top: 2px;
+    width: 70%; transform: translateX(-50%);   /* a cabeça inteira dentro do círculo, centralizada */
+  }
+  .cartao .nome { font-weight: 800; font-size: 15px; line-height: 1.1; }
+  .cartao .dica { font-size: 12.5px; color: var(--grafite-2); font-weight: 600; margin-top: 3px; }
+  .cartao .dica kbd {
+    display: inline-block; min-width: 1.6em; padding: 0 .35em;
+    border: 1px solid var(--linha); border-bottom-width: 2px; border-radius: 5px;
+    background: #fffaf0; color: var(--grafite);
+    font: 700 11px/1.5 inherit; font-family: inherit; text-align: center;
+  }
+  .cartao .dica.entrar { color: #6f7f3a; }
+
+  /* ---------- To Do: botão fixo e lista de tarefas ---------- */
+  .cantos { position: fixed; left: 14px; top: 14px; z-index: 7; display: flex; gap: 8px; }
+  .btn-todo {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px 8px 9px; border: 0; border-radius: 999px;
+    background: rgba(245, 239, 225, .94); color: var(--grafite);
+    box-shadow: var(--sombra);
+    font: 800 14px/1 inherit; font-family: inherit; cursor: pointer;
+  }
+  .btn-todo:hover { background: var(--creme); }
+  .btn-todo .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #c98b72; color: #fffaf0; }
+  .btn-todo .ic svg { width: 16px; height: 16px; }
+  .btn-todo .qtd {
+    min-width: 22px; padding: 3px 6px; border-radius: 999px;
+    background: #c98b72; color: #fffaf0; font-size: 12px; text-align: center;
+  }
+  .btn-todo .qtd:empty { display: none; }
+  .btn-todo kbd { font: 700 11px/1.5 inherit; font-family: inherit; color: var(--grafite-2); border: 1px solid var(--linha); border-bottom-width: 2px; border-radius: 5px; padding: 0 .4em; background: #fffaf0; }
+
+  .todo { --c: #c98b72; z-index: 11; }
+  .todo .corpo { display: flex; flex-direction: column; gap: 0; }
+  .todo form { display: grid; gap: 8px; }
+  .todo textarea, .todo select, .todo input[type=date] {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 12px;
+    background: #fffaf0; color: var(--grafite); font: 600 14.5px/1.4 inherit; font-family: inherit;
+  }
+  .todo textarea { resize: vertical; min-height: 64px; }
+  .todo textarea:focus, .todo select:focus, .todo input:focus { outline: 2px solid color-mix(in srgb, var(--c) 60%, transparent); outline-offset: 1px; }
+  .todo .linha2 { display: grid; gap: 8px; }
+  .todo label.mini { font-size: 12px; font-weight: 700; color: var(--grafite-2); margin-bottom: -4px; }
+  .todo .lancar {
+    padding: 11px 16px; border: 0; border-radius: 999px;
+    background: var(--c); color: #fffaf0; font: 800 14px/1 inherit; font-family: inherit; cursor: pointer;
+  }
+  .todo .lancar:hover { filter: brightness(1.06); }
+  .todo .lista li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 10px 0; }
+  .todo .lista li::before { display: none; }
+  .todo .lista input[type=checkbox] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--c); cursor: pointer; }
+  .todo .lista .txt { font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
+  .todo .lista .meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .todo .chip { padding: 2px 8px; border-radius: 999px; background: var(--creme-2); color: var(--grafite-2); font-size: 11.5px; font-weight: 700; }
+  .todo .chip.atrasada { background: #f2d6c9; color: #8a3b22; }
+  .todo .chip.andando { background: #e7e3cf; color: #6b665b; }
+  .todo .chip.pronta { background: #dfe8c4; color: #4f5d22; }
+  .todo .andamento { margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--grafite-2); }
+  .todo .andamento a { color: var(--c); font-weight: 800; }
+  .todo .diario li { padding: 7px 0 7px 22px; font-size: 13px; color: var(--grafite-2); }
+  .todo .diario li b { color: var(--grafite); }
+  .todo .ultima { margin-top: 6px; font-size: 12.5px; font-weight: 700; opacity: .92; }
+  .fala-agente {
+    position: absolute; left: 50%; bottom: 104%; transform: translateX(-50%);
+    width: max-content; max-width: 230px; padding: 7px 11px; border-radius: 14px;
+    background: rgba(245, 239, 225, .97); color: var(--grafite); box-shadow: var(--sombra);
+    font: 700 12.5px/1.35 Nunito, system-ui, sans-serif; text-align: center; white-space: normal;
+    opacity: 0; transition: opacity .35s ease; pointer-events: none;
+  }
+  .fala-agente::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: rgba(245, 239, 225, .97); }
+  .fala-agente.on { opacity: 1; }
+  .todo .apagar { border: 0; background: none; color: var(--grafite-2); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px; opacity: .55; }
+  .todo .apagar:hover { opacity: 1; }
+  .todo .feitas li .txt { text-decoration: line-through; color: var(--grafite-2); }
+  .todo .vazio { margin: 6px 0 0; font-size: 14px; color: var(--grafite-2); }
+  .todo details summary { cursor: pointer; margin: 22px 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--grafite-2); font-weight: 800; }
+
+
+  /* ---------- chat com os agentes ---------- */
+  .chat {
+    position: fixed; inset: 0; z-index: 12;
+    display: grid; grid-template-columns: 1fr minmax(340px, 560px) 1fr; align-items: end;
+    gap: clamp(8px, 2vw, 32px); padding: 18px clamp(10px, 2vw, 28px) 0;
+    background: radial-gradient(90% 80% at 50% 60%, rgba(51, 64, 42, .9), rgba(22, 28, 18, .96));
+    backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none; transition: opacity .25s ease;
+  }
+  .chat.aberto { opacity: 1; pointer-events: auto; }
+  .chat .lado { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; z-index: 0; }
+  .chat .caixa { position: relative; z-index: 1; }
+  .chat .retrato {
+    /* grande: quase a altura da tela, mas sem passar muito da coluna (pode entrar um pouco por baixo da conversa) */
+    position: relative; flex: none;
+    width: min(480px, calc((100vh - 40px) * 240 / 432), calc((100vw - 560px) / 2 + 30px));
+    aspect-ratio: 240 / 432;
+    filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .35));
+  }
+  .chat .retrato img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; transition: opacity .18s ease; }
+  .chat .retrato img.saindo { opacity: 0; }
+  .chat .retrato.fala { animation: falar .5s ease; }
+  @keyframes falar { 40% { transform: translateY(-6px) scale(1.015); } }
+  .chat .placa {
+    position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 1;
+    padding: 7px 16px; border-radius: 999px; white-space: nowrap;
+    background: rgba(245, 239, 225, .95); box-shadow: var(--sombra); text-align: center;
+  }
+  .chat .placa b { display: block; font-size: 16px; font-weight: 800; }
+  .chat .placa span { font-size: 12px; font-weight: 700; color: var(--grafite-2); }
+  .chat .caixa {
+    align-self: stretch; margin-bottom: 18px;
+    display: flex; flex-direction: column; min-height: 0;
+    border-radius: 22px; background: var(--creme); box-shadow: 0 18px 50px rgba(0, 0, 0, .4); overflow: hidden;
+  }
+  .chat .topo { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--linha); }
+  .chat .abas { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+  .chat .aba {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 5px; border: 1px solid var(--linha); border-radius: 999px;
+    background: #fffaf0; color: var(--grafite); font: 800 13.5px/1 inherit; font-family: inherit; cursor: pointer;
+  }
+  .chat .aba img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: top; background: #e6d6bb; }
+  .chat .aba[aria-selected=true] { background: var(--c); border-color: var(--c); color: #fffaf0; }
+  .chat .fechar-chat { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--creme-2); color: var(--grafite); font-size: 20px; cursor: pointer; }
+  .chat .msgs { flex: 1; overflow: auto; padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 10px; }
+  .chat .msg { max-width: 82%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat .msg.eu { align-self: flex-start; background: #fffaf0; border: 1px solid var(--linha); border-bottom-left-radius: 6px; }
+  .chat .msg.ele { align-self: flex-end; background: var(--c); color: #fffaf0; border-bottom-right-radius: 6px; }
+  .chat .msg .hora { display: block; margin-top: 4px; font-size: 11px; opacity: .65; font-weight: 700; }
+  .chat .msg .acao { margin-top: 8px; padding: 6px 12px; border: 0; border-radius: 999px; background: rgba(255, 250, 240, .25); color: inherit; font: 800 12.5px/1 inherit; font-family: inherit; cursor: pointer; }
+  .chat .msg .acao:disabled { opacity: .7; cursor: default; }
+  .chat .digitando { align-self: flex-end; padding: 10px 14px; border-radius: 18px; background: color-mix(in srgb, var(--c) 18%, #fffaf0); color: var(--grafite-2); font-size: 13px; font-weight: 700; }
+  .chat .vazio-chat { margin: auto; text-align: center; color: var(--grafite-2); font-size: 14px; line-height: 1.5; max-width: 300px; }
+  .chat form { display: flex; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--linha); }
+  .chat textarea {
+    flex: 1; resize: none; height: 46px; max-height: 140px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 16px;
+    background: #fffaf0; color: var(--grafite); font: 600 15px/1.4 inherit; font-family: inherit;
+  }
+  .chat textarea:focus { outline: 2px solid color-mix(in srgb, var(--c) 60%, transparent); outline-offset: 1px; }
+  .chat .enviar { padding: 0 18px; border: 0; border-radius: 16px; background: var(--c); color: #fffaf0; font: 800 14px/1 inherit; font-family: inherit; cursor: pointer; }
+  .chat .nota { padding: 0 14px 12px; font-size: 11.5px; color: var(--grafite-2); line-height: 1.4; }
+  /* tela estreita: retratos menores em cima da conversa */
+  @media (max-width: 900px) {
+    .chat { grid-template-columns: 1fr 1fr; grid-template-rows: 34vh 1fr; align-items: stretch; padding-top: 10px; }
+    .chat .caixa { grid-column: 1 / -1; grid-row: 2; }
+    .chat .lado.dele { grid-column: 2; grid-row: 1; }
+    .chat .retrato { width: calc(34vh * 240 / 432); }
+  }
+
+  .coords {
+    position: fixed; left: 16px; top: 16px; z-index: 5;
+    padding: 6px 10px; border-radius: 8px;
+    background: rgba(30, 30, 26, .85); color: #e9f7b6;
+    font: 600 12px/1.2 ui-monospace, Consolas, monospace;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<main class="palco" id="palco">
+  <div class="mapa" id="mapa">
+    <img id="cenario" alt="Vila com prefeitura, banco, correio, mercearia, casa de viagens, moinho, ateliê, estufa e lotes livres ao redor de uma praça com chafariz">
+    <svg class="camada" id="camada" preserveAspectRatio="none" aria-hidden="false"></svg>
+    <canvas class="chao-depuracao" id="chao-depuracao"></canvas>
+    <div class="boneco parado" id="prefeito" aria-hidden="true"><div class="sprite"></div></div>
+  </div>
+  <div class="mapa sala" id="sala" hidden>
+    <img id="sala-img" alt="">
+    <svg class="camada" id="sala-camada" preserveAspectRatio="none"></svg>
+  </div>
+</main>
+<div class="veu" id="veu"></div>
+
+<div class="cartao" id="cartao">
+  <div class="rosto"><img id="rosto" alt="Prefeito"></div>
+  <div>
+    <div class="nome">Prefeito</div>
+    <div class="dica entrar" id="dica-entrar" hidden></div>
+  </div>
+</div>
+
+<aside class="painel" id="painel" aria-live="polite" aria-hidden="true">
+  <header>
+    <button class="fechar" id="fechar" aria-label="Fechar">×</button>
+    <div class="ic-g" id="p-ic"></div>
+    <h2 id="p-nome"></h2>
+    <div class="papel" id="p-papel"></div>
+  </header>
+  <div class="corpo">
+    <span class="estado" id="p-estado"></span>
+    <p id="p-resumo"></p>
+    <div id="p-faz"></div>
+    <button class="entrar-btn" id="p-entrar" hidden>Entrar</button>
+    <div class="regras" id="p-regras">Regras da vila: e-mails e mensagens ficam sempre como rascunho, nada é publicado nem gasto sem o seu sim, e dados de clientes não saem daqui.</div>
+  </div>
+</aside>
+
+<div class="cantos">
+  <button class="btn-todo" id="btn-todo" aria-controls="todo" aria-label="Abrir a lista de tarefas">
+    <span class="ic" id="btn-todo-ic"></span>To Do <span class="qtd" id="btn-todo-qtd"></span> <kbd>T</kbd>
+  </button>
+</div>
+
+<section class="chat" id="chat" aria-hidden="true" aria-label="Chat com os agentes">
+  <div class="lado meu">
+    <div class="retrato" id="chat-eu"><img alt="Prefeito"></div>
+    <div class="placa"><b>Prefeito</b><span>você</span></div>
+  </div>
+  <div class="caixa">
+    <div class="topo">
+      <div class="abas" id="chat-abas" role="tablist" aria-label="Com quem falar"></div>
+      <button class="fechar-chat" id="chat-fechar" aria-label="Fechar o chat">×</button>
+    </div>
+    <div class="msgs" id="chat-msgs" aria-live="polite"></div>
+    <form id="chat-form" autocomplete="off">
+      <textarea id="chat-texto" rows="1" maxlength="2000" placeholder="Escreva para o Otávio…"></textarea>
+      <button class="enviar" type="submit">Enviar</button>
+    </form>
+    <div class="nota" id="chat-nota"></div>
+  </div>
+  <div class="lado dele">
+    <div class="retrato" id="chat-ele"><img alt=""></div>
+    <div class="placa"><b id="chat-ele-nome"></b><span id="chat-ele-papel"></span></div>
+  </div>
+</section>
+
+<aside class="painel todo" id="todo" aria-hidden="true" aria-label="Lista de tarefas">
+  <header>
+    <button class="fechar" id="todo-fechar" aria-label="Fechar">×</button>
+    <div class="ic-g foto" id="todo-rosto"></div>
+    <h2>To Do</h2>
+    <div class="papel">Tarefas para o Otávio fazer ou distribuir</div>
+    <div class="ultima" id="todo-ultima" hidden></div>
+  </header>
+  <div class="corpo">
+    <form id="todo-form" autocomplete="off">
+      <textarea id="todo-texto" placeholder="O que precisa ser feito?" required maxlength="500"></textarea>
+      <div class="linha2">
+        <label class="mini" for="todo-prazo">Prazo (opcional)</label>
+        <input type="date" id="todo-prazo">
+      </div>
+      <button class="lancar" type="submit">Lançar para o Otávio</button>
+    </form>
+    <h3>Abertas</h3>
+    <ul class="lista" id="todo-abertas"></ul>
+    <p class="vazio" id="todo-vazio">Nenhuma tarefa aberta.</p>
+    <p class="vazio" id="todo-aviso" hidden></p>
+    <h3 id="diario-tit" hidden>Diário da vila</h3>
+    <ul class="diario" id="diario"></ul>
+    <details id="todo-feitas-box">
+      <summary id="todo-feitas-tit">Feitas</summary>
+      <ul class="lista feitas" id="todo-feitas"></ul>
+    </details>
+    <div class="regras" id="todo-regra"></div>
+  </div>
+</aside>
+
+<div class="coords depurar" id="coords">mova o mouse</div>
+
+<script src="mapa.js?v=46"></script>
+<script src="chao.js?v=46"></script>
+<script src="personagens.js?v=46"></script>
+<script src="salas.js?v=46"></script>
+<script>
+(() => {
+  const M = window.VILA_MAPA;
+  const W = M.base.w, H = M.base.h;
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  const ICONES = {
+    prefeitura: '<path d="M3 21h18M5 21V10m14 11V10M9.5 21v-6h5v6M2.5 10 12 4l9.5 6"/>',
+    financeiro: '<circle cx="12" cy="12" r="9"/><path d="M14.6 9.4c-.4-.9-1.4-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2s1.1 1.6 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.2 0-2.2-.5-2.6-1.4M12 6.5V8m0 8v1.5"/>',
+    comunicacao: '<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+    mercado: '<path d="M4 10h16l-1.6 9.2a1 1 0 0 1-1 .8H6.6a1 1 0 0 1-1-.8zM8.5 10l3-6m4 6-3-6M9.5 14v2.5m5-2.5v2.5"/>',
+    viagens: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    tempo: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+    redes: '<path d="M4.5 5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-5.5 4V6a1 1 0 0 1 1-1z"/><path d="M8.5 10.5h7"/>',
+    pd: '<path d="M9 3h6m-5 0v6l-5.2 9.1A2 2 0 0 0 6.5 21h11a2 2 0 0 0 1.7-2.9L14 9V3M7.6 15h8.8"/>',
+    livre: '<path d="M12 6.5v11M6.5 12h11"/>',
+    chat: '<path d="M4.5 5.5h15a1 1 0 0 1 1 1v8.5a1 1 0 0 1-1 1H11l-4.5 3.5V16H4.5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/>',
+    tarefas: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="m8 9 1.6 1.6L12.5 7.7M8 15l1.6 1.6 2.9-2.9M14.5 9.5H17m-2.5 6H17"/>'
+  };
+  const icone = (nome) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONES[nome] || ''}</svg>`;
+
+  const pct = ([x, y]) => ({ left: (x / W * 100) + '%', top: (y / H * 100) + '%' });
+  const pontos = (lista) => lista.map(p => p.join(',')).join(' ');
+
+  // ---------- cenário ----------
+  const mapa = document.getElementById('mapa');
+  const camada = document.getElementById('camada');
+  camada.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  document.getElementById('cenario').src = M.imagem;
+
+  const porId = {};
+  const elementos = {}; // id -> {zonas:[], rotulo}
+
+  function marcar(id, on) {
+    const e = elementos[id]; if (!e) return;
+    e.zonas.forEach(z => z.classList.toggle('ativa', on));
+    e.rotulo.classList.toggle('ativa', on);
+  }
+
+  M.areas.forEach(a => {
+    porId[a.id] = a;
+    const zonas = [a.area, a.extra].filter(Boolean).map(poli => {
+      const z = document.createElementNS(SVGNS, 'polygon');
+      z.setAttribute('points', pontos(poli));
+      z.setAttribute('class', 'zona');
+      z.setAttribute('tabindex', '-1');
+      z.addEventListener('click', () => abrir(a.id));
+      z.addEventListener('mouseenter', () => marcar(a.id, true));
+      z.addEventListener('mouseleave', () => marcar(a.id, false));
+      camada.appendChild(z);
+      return z;
+    });
+
+    const r = document.createElement('button');
+    r.className = 'rotulo' + (a.livre ? ' livre' : '');
+    r.style.setProperty('--c', a.cor);
+    Object.assign(r.style, pct(a.rotulo));
+    r.innerHTML = a.livre ? `<span class="ic" style="background:transparent;color:inherit">${icone('livre')}</span>${a.nome}`
+                          : `<span class="ic">${icone(a.icone)}</span>${a.nome}`;
+    r.setAttribute('aria-label', a.livre ? 'Lote livre' : `${a.nome}, ${a.papel}`);
+    r.addEventListener('click', () => abrir(a.id));
+    r.addEventListener('mouseenter', () => marcar(a.id, true));
+    r.addEventListener('mouseleave', () => marcar(a.id, false));
+    r.addEventListener('focus', () => marcar(a.id, true));
+    r.addEventListener('blur', () => marcar(a.id, false));
+    mapa.appendChild(r);
+
+    elementos[a.id] = { zonas, rotulo: r };
+  });
+
+  // ---------- painel ----------
+  const painel = document.getElementById('painel');
+  let aberta = null;
+
+  const SALAS = window.VILA_SALAS || {};
+  const botaoEntrar = document.getElementById('p-entrar');
+  // preenche o painel lateral (casa do mapa ou objeto de uma sala)
+  function preencher({ cor, icone: ic, rosto = null, nome, papel, estado, resumo, faz, regras = true, entrar = null, conversar = null }) {
+    fecharTarefas(false);
+    painel.style.setProperty('--c', cor);
+    const pic = document.getElementById('p-ic'); pic.classList.toggle('foto', !!rosto);
+    if (rosto) { pic.textContent = ''; const im = new Image(); im.src = rosto; im.alt = ''; pic.appendChild(im); } else pic.innerHTML = icone(ic);
+    document.getElementById('p-nome').textContent = nome;
+    document.getElementById('p-papel').textContent = papel || '';
+    const est = document.getElementById('p-estado');
+    est.textContent = estado || ''; est.hidden = !estado; est.classList.toggle('ativo', /trabalhando|^Agora:/i.test(estado || ''));
+    document.getElementById('p-resumo').textContent = resumo || '';
+    const fz = document.getElementById('p-faz');
+    fz.textContent = '';
+    if (faz && faz.length) {
+      const h = document.createElement('h3'); h.textContent = 'O que vai fazer';
+      const ul = document.createElement('ul');
+      faz.forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
+      fz.append(h, ul);
+    }
+    if (conversar) entrar = () => { fechar(); abrirChat(conversar); };
+    if (conversar) { const f = fazendoAgora(conversar); if (f) estado = f; }   // o que o agente está fazendo agora
+    botaoEntrar.textContent = conversar ? 'Conversar' : 'Entrar';
+    botaoEntrar.hidden = !entrar;
+    botaoEntrar.onclick = entrar;
+    document.getElementById('p-regras').style.display = regras ? '' : 'none';
+    painel.classList.add('aberto');
+    painel.setAttribute('aria-hidden', 'false');
+    document.getElementById('fechar').focus({ preventScroll: true });
+  }
+  // casas cujo agente já existe (em .claude/agents)
+  const CONTRATADOS = { prefeitura: 'Otávio trabalhando: roda quando você pede "rode a vila"', comunicacao: 'Lia trabalhando: escreve rascunhos a pedido do Otávio' };
+  function abrir(id) {
+    const a = porId[id]; if (!a) return;
+    aberta = id;
+    preencher({
+      cor: a.livre ? '#9c9682' : a.cor, icone: a.livre ? 'livre' : a.icone, nome: a.nome,
+      papel: a.livre ? 'Disponível' : a.papel,
+      estado: a.livre ? 'Esperando um novo diretor' : (CONTRATADOS[id] || 'Diretor ainda não contratado'),
+      resumo: a.resumo, faz: a.faz, regras: !a.livre,
+      entrar: SALAS[id] ? () => { fechar(); entrarSala(id); } : null
+    });
+  }
+  function fechar() {
+    painel.classList.remove('aberto');
+    painel.setAttribute('aria-hidden', 'true');
+    if (aberta && elementos[aberta]) elementos[aberta].rotulo.focus({ preventScroll: true });
+    aberta = null;
+  }
+  document.getElementById('fechar').addEventListener('click', fechar);
+
+  // ---------- teclado (atalhos gerais) ----------
+  // D anda para a direita; a conferência fica em Shift+D.
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { if (chatAberto()) { fecharChat(); return; } fechar(); fecharTarefas(); }
+    if (e.code === 'KeyD' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) alternarDepuracao();
+  });
+
+  // ---------- modo de conferência: áreas, portas, saídas e caminhos ----------
+  let grupoDepuracao = null;
+  function desenharDepuracao() {
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'depurar');
+    g.setAttribute('pointer-events', 'none');
+    const C = M.caminhos, N = C.nos;
+    const linha = (p, q, cor, larg = 4, traco = '') => {
+      const l = document.createElementNS(SVGNS, 'line');
+      l.setAttribute('x1', p[0]); l.setAttribute('y1', p[1]);
+      l.setAttribute('x2', q[0]); l.setAttribute('y2', q[1]);
+      l.setAttribute('stroke', cor); l.setAttribute('stroke-width', larg);
+      if (traco) l.setAttribute('stroke-dasharray', traco);
+      l.setAttribute('stroke-linecap', 'round');
+      g.appendChild(l);
+    };
+    const ponto = (p, cor, raio = 9, texto) => {
+      const c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); c.setAttribute('r', raio);
+      c.setAttribute('fill', cor); c.setAttribute('stroke', '#1d1d1a'); c.setAttribute('stroke-width', 2);
+      g.appendChild(c);
+      if (texto) {
+        const t = document.createElementNS(SVGNS, 'text');
+        t.setAttribute('x', p[0] + 12); t.setAttribute('y', p[1] - 10);
+        t.setAttribute('fill', '#f4ffd0'); t.setAttribute('font-size', 22);
+        t.setAttribute('font-family', 'Consolas, monospace'); t.setAttribute('font-weight', 700);
+        t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke', '#1d1d1a'); t.setAttribute('stroke-width', 4);
+        t.textContent = texto;
+        g.appendChild(t);
+      }
+    };
+    C.anel.forEach((id, i) => linha(N[id], N[C.anel[(i + 1) % C.anel.length]], 'rgba(255,170,70,.9)', 5));
+    M.areas.forEach(a => {
+      linha(a.porta, a.saida, 'rgba(205,242,75,.95)', 4, '10 8');
+      if (C.ligacoes[a.id]) linha(a.saida, N[C.ligacoes[a.id]], 'rgba(255,170,70,.9)', 4, '10 8');
+      ponto(a.porta, '#cdf24b', 9, a.id);
+      ponto(a.saida, '#ffb054', 8);
+    });
+    Object.entries(N).forEach(([id, p]) => ponto(p, '#ff8a3d', 10, id));
+    camada.appendChild(g);
+    return g;
+  }
+  function alternarDepuracao() {
+    document.body.classList.toggle('debug');
+    if (!grupoDepuracao) grupoDepuracao = desenharDepuracao();
+  }
+  const coords = document.getElementById('coords');
+  document.getElementById('palco').addEventListener('mousemove', (e) => {
+    if (!document.body.classList.contains('debug')) return;
+    const r = cena.el.getBoundingClientRect();
+    const x = Math.round((e.clientX - r.left) / r.width * cena.W);
+    const y = Math.round((e.clientY - r.top) / r.height * cena.H);
+    coords.textContent = `x ${x} · y ${y}`;
+  });
+  if (new URLSearchParams(location.search).has('debug')) alternarDepuracao();
+
+  // tela em pé: começa centralizada na praça
+  const palco = document.getElementById('palco');
+  requestAnimationFrame(() => { palco.scrollLeft = (palco.scrollWidth - palco.clientWidth) / 2; });
+
+  // ---------- chão andável ----------
+  // vem da máscara pintada à mão (cenario/chao-mascara.webp): verde = dá para andar
+  const CH = window.VILA_CHAO;
+  const chaoBits = CH ? Uint8Array.from(atob(CH.bits), c => c.charCodeAt(0)) : null;
+  function dentro([x, y], poli) {
+    let d = false;
+    for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) {
+      const [xi, yi] = poli[i], [xj, yj] = poli[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d;
+    }
+    return d;
+  }
+  // chão da máscara (o que se vê)
+  function naMascara(x, y) {
+    if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    if (!chaoBits) return true;
+    const gx = Math.floor(x / CH.celula), gy = Math.floor(y / CH.celula);
+    if (gx >= CH.w || gy >= CH.h) return false;
+    const k = gy * CH.w + gx;
+    return (chaoBits[k >> 3] >> (k & 7)) & 1;
+  }
+  // chão escondido atrás das pás do moinho e da torre (mapa.js > chaoExtra)
+  const chaoExtra = M.chaoExtra || [];
+
+  // chão escondido atrás dos prédios: na parte de TRÁS de cada prédio, se o chão aparece
+  // dos dois lados de uma linha, ele continua por trás (a frente do prédio continua sólida)
+  const PREDIOS = M.areas.filter(a => !a.livre || a.id === 'livre2').map(a => {
+    const ys = a.area.map(p => p[1]), xs = a.area.map(p => p[0]);
+    const topo = Math.min(...ys), base = Math.max(...ys);
+    return { id: a.id, poli: a.area, x0: Math.min(...xs), x1: Math.max(...xs), topo, base,
+             corte: base - 0.55 * (base - topo) };       // abaixo do corte é a "pegada" do prédio
+  });
+  const CEL = CH ? CH.celula : 6;
+  const gwE = Math.ceil(W / CEL), ghE = Math.ceil(H / CEL);
+  const escondido = new Uint8Array(gwE * ghE);
+  PREDIOS.forEach(p => {
+    for (let y = Math.ceil(p.topo / CEL) * CEL + CEL / 2; y < p.corte; y += CEL) {
+      // trechos da linha que estão dentro do prédio
+      let ini = null;
+      for (let x = p.x0 - 3; x <= p.x1 + 3; x += 3) {
+        const d = dentro([x, y], p.poli);
+        if (d && ini === null) ini = x;
+        if ((!d || x + 3 > p.x1 + 3) && ini !== null) {
+          const fim = d ? x : x - 3;
+          // procura chão de cada lado (até 40 px: às vezes há caixotes ou barris colados ao prédio)
+          let esq = null, dir = null;
+          for (let d = 6; d <= 40 && esq === null; d += 3) if (naMascara(ini - d, y)) esq = ini - d;
+          for (let d = 6; d <= 40 && dir === null; d += 3) if (naMascara(fim + d, y)) dir = fim + d;
+          if (esq !== null && dir !== null) {
+            for (let xx = esq; xx <= dir; xx += CEL / 2) {
+              const gx = Math.floor(xx / CEL), gy = Math.floor(y / CEL);
+              if (gx >= 0 && gx < gwE && gy >= 0 && gy < ghE) escondido[gy * gwE + gx] = 1;
+            }
+          }
+          ini = null;
+        }
+      }
+    }
+  });
+
+  const chaoBloqueio = M.chaoBloqueio || [];
+  function andavel(x, y) {
+    if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    if (chaoBloqueio.some(p => dentro([x, y], p))) return false;
+    if (chaoExtra.some(p => dentro([x, y], p))) return true;
+    if (escondido[Math.floor(y / CEL) * gwE + Math.floor(x / CEL)]) return true;
+    return naMascara(x, y);
+  }
+  // os pés ocupam um pouquinho de espaço: confere o centro e os dois lados
+  const PE = 4;
+  const cabe = (x, y) => andavel(x, y) && andavel(x - PE, y) && andavel(x + PE, y);
+
+  function pontoAndavelMaisPerto([x, y]) {
+    if (cabe(x, y)) return [x, y];
+    for (let r = 4; r < 300; r += 4)
+      for (let a = 0; a < 360; a += 15) {
+        const px = x + r * Math.cos(a * Math.PI / 180), py = y + r * Math.sin(a * Math.PI / 180);
+        if (cabe(px, py)) return [px, py];
+      }
+    return [x, y];
+  }
+
+  // mostra o chão andável no modo de conferência
+  if (chaoBits) {
+    const cv = document.getElementById('chao-depuracao');
+    cv.width = CH.w; cv.height = CH.h;
+    const cx = cv.getContext('2d');
+    const img = cx.createImageData(CH.w, CH.h);
+    for (let k = 0; k < CH.w * CH.h; k++) {
+      const on = (chaoBits[k >> 3] >> (k & 7)) & 1;
+      img.data.set(on ? [205, 242, 75, 255] : [20, 20, 20, 150], k * 4);
+    }
+    cx.putImageData(img, 0, 0);
+    cv.style.height = (CH.h * CH.celula / H * 100) + '%';
+  }
+
+  // ---------- camada da frente ----------
+  const frentes = (M.frente || []).flatMap(f => f.polis.map(poli => {
+    const d = document.createElement('div');
+    d.className = 'frente';
+    d.style.clipPath = 'polygon(' + poli.map(([x, y]) => `${x / W * 100}% ${y / H * 100}%`).join(',') + ')';
+    const im = document.createElement('img');
+    im.src = M.imagem; im.alt = '';
+    d.appendChild(im);
+    mapa.appendChild(d);
+    return { el: d, base: f.base };
+  }));
+  // cada prédio vira uma camada recortada pela máscara: só os pixels do prédio (não o chão em volta)
+  const cenarioImg = new Image();
+  cenarioImg.src = M.imagem;
+  cenarioImg.onload = () => PREDIOS.forEach(p => {
+    const x0 = Math.max(0, Math.floor(p.x0) - 2), y0 = Math.max(0, Math.floor(p.topo) - 2);
+    const w = Math.min(W, Math.ceil(p.x1) + 2) - x0, h = Math.min(H, Math.ceil(p.base) + 2) - y0;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    cv.className = 'frente';
+    cv.style.inset = 'auto';
+    Object.assign(cv.style, { left: x0 / W * 100 + '%', top: y0 / H * 100 + '%', width: w / W * 100 + '%', height: h / H * 100 + '%' });
+    const c = cv.getContext('2d');
+    c.save();
+    c.beginPath();
+    p.poli.forEach(([x, y], i) => i ? c.lineTo(x - x0, y - y0) : c.moveTo(x - x0, y - y0));
+    c.closePath(); c.clip();
+    c.drawImage(cenarioImg, x0, y0, w, h, 0, 0, w, h);
+    c.restore();
+    // apaga o que a máscara diz que é chão (grama e trilha dentro do contorno)
+    for (let y = y0; y < y0 + h; y += CEL / 2)
+      for (let x = x0; x < x0 + w; x += CEL / 2)
+        if (naMascara(x, y)) c.clearRect(x - x0 - CEL / 4, y - y0 - CEL / 4, CEL / 2 + 0.5, CEL / 2 + 0.5);
+    cv.style.filter = 'saturate(.94)';
+    mapa.appendChild(cv);
+    frentes.push({ el: cv, base: p.base - 6 });
+  });
+  function ordenarFrente(y) {
+    frentes.forEach(f => f.el.classList.toggle('na-frente', y < f.base));
+  }
+
+  // ---------- cenas: a vila e as salas por dentro ----------
+  // cada cena sabe o próprio tamanho, onde dá para pisar, o que passa na frente e onde o Enter faz algo
+  const cenaMapa = {
+    id: 'mapa', el: mapa, W, H, cabe, ordenar: ordenarFrente,
+    escala: () => 1,
+    pontos: M.areas.flatMap(a => [a.porta, a.saida].map(pos => ({
+      pos, dica: 'entrar: ' + a.nome,
+      fazer: () => SALAS[a.id] ? entrarSala(a.id) : abrir(a.id),
+      destacar: (on) => marcar(a.id, on)
+    })))
+  };
+  let cena = cenaMapa;
+  const cenasProntas = {};
+
+  function montarSala(id) {
+    const S = SALAS[id];
+    // cada sala tem o seu próprio palco (cópia do modelo #sala)
+    const modelo = document.getElementById('sala');
+    const el = modelo.cloneNode(true);
+    el.id = 'sala-' + id;
+    modelo.parentNode.appendChild(el);
+    const sw = S.base.w, sh = S.base.h;
+    el.style.setProperty('--ar', `${sw} / ${sh}`);
+    const imgSala = el.querySelector('img');
+    imgSala.removeAttribute('id'); imgSala.src = S.imagem; imgSala.alt = 'Por dentro: ' + S.nome;
+    const svg = el.querySelector('svg');
+    svg.removeAttribute('id');
+    svg.setAttribute('viewBox', `0 0 ${sw} ${sh}`);
+    const pctS = ([x, y]) => ({ left: (x / sw * 100) + '%', top: (y / sh * 100) + '%' });
+
+    // chão e móveis (os moradores também ocupam lugar)
+    const bloqueios = S.bloqueio.slice();
+    (S.moradores || []).forEach(m => {
+      const r = m.raio || 24;
+      bloqueios.push(Array.from({ length: 12 }, (_, i) => [m.pos[0] + r * Math.cos(i * Math.PI / 6), m.pos[1] + r * 0.6 * Math.sin(i * Math.PI / 6)]));
+    });
+    const pisa = (x, y) => x >= 0 && y >= 0 && x < sw && y < sh &&
+      S.chao.some(p => dentro([x, y], p)) && !bloqueios.some(p => dentro([x, y], p));
+    const cabeS = (x, y) => pisa(x, y) && pisa(x - PE * 1.5, y) && pisa(x + PE * 1.5, y);
+
+    // partes da sala que passam na frente do personagem
+    const fr = S.frente.map(f => {
+      const d = document.createElement('div');
+      d.className = 'frente';
+      d.style.clipPath = 'polygon(' + f.poli.map(([x, y]) => `${x / sw * 100}% ${y / sh * 100}%`).join(',') + ')';
+      const im = document.createElement('img'); im.src = S.imagem; im.alt = '';
+      d.appendChild(im); el.appendChild(d);
+      return { el: d, base: f.base };
+    });
+    // móveis em imagem própria: sempre visíveis (cobrem o desenho antigo) e vão para a frente quando o personagem passa atrás
+    (S.moveis || []).forEach(mv => {
+      const im = document.createElement('img');
+      im.className = 'frente'; im.alt = ''; im.style.inset = 'auto';
+      im.onload = () => { im.style.height = (mv.largura * im.naturalHeight / im.naturalWidth / sh * 100) + '%'; };
+      Object.assign(im.style, { left: mv.x / sw * 100 + '%', top: mv.y / sh * 100 + '%', width: mv.largura / sw * 100 + '%' });
+      im.src = mv.imagem;
+      el.appendChild(im);
+      fr.push({ el: im, base: mv.base });
+    });
+
+    // objetos clicáveis com etiqueta que aparece ao passar o mouse
+    const info = (k) => Object.assign({ cor: S.cor, regras: false }, S.infos[k]);
+    const etiquetas = {};
+    S.objetos.forEach(o => {
+      const z = document.createElementNS(SVGNS, 'polygon');
+      z.setAttribute('points', pontos(o.poli));
+      z.setAttribute('class', 'zona');
+      const ys = o.poli.map(p => p[1]), xs = o.poli.map(p => p[0]);
+      const r = document.createElement('button');
+      r.className = 'rotulo';
+      r.style.setProperty('--c', S.cor);
+      Object.assign(r.style, pctS([(Math.min(...xs) + Math.max(...xs)) / 2, Math.min(...ys) - 4]));
+      const dados = S.infos[o.info];
+      r.innerHTML = `<span class="ic">${icone(dados.icone)}</span>`;
+      r.append(dados.nome);
+      const liga = (on) => { z.classList.toggle('ativa', on); r.classList.toggle('ativa', on); };
+      const abre = o.acao === 'todo' ? () => abrirTarefas() : () => preencher(info(o.info));
+      [z, r].forEach(e => {
+        e.addEventListener('click', abre);
+        e.addEventListener('mouseenter', () => liga(true));
+        e.addEventListener('mouseleave', () => liga(false));
+      });
+      svg.appendChild(z); el.appendChild(r);
+      (etiquetas[o.info] = etiquetas[o.info] || []).push(liga);
+    });
+
+    // moradores (por enquanto, parados no lugar deles)
+    const moradores = (S.moradores || []).map(m => {
+      const C = window.VILA_PERSONAGENS[m.id];
+      const b = document.createElement('div');
+      b.className = 'boneco parado';
+      b.innerHTML = '<div class="sprite"></div>';
+      const sp = b.firstChild;
+      sp.style.backgroundImage = `url("${C.folha}")`;
+      sp.style.backgroundSize = `${C.colunas * 100}% ${C.linhas * 100}%`;
+      const alt = S.altura / sw * 100;
+      b.style.width = (alt * C.quadro[0] / C.quadro[1]) + 'cqw';
+      b.style.height = alt + 'cqw';
+      Object.assign(b.style, pctS(m.pos));
+      el.appendChild(b);
+      const q = ([l, c]) => { sp.style.backgroundPosition = `${c / (C.colunas - 1) * 100}% ${l / (C.linhas - 1) * 100}%`; };
+      q(C.parado);
+      return { m, C, b, q, acenaAte: 0, foneAte: 0, proximoFone: performance.now() + 12000 };
+    });
+
+    // debug: chão e bloqueios
+    const g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'depurar'); g.setAttribute('pointer-events', 'none');
+    const poli = (p, cor) => { const e = document.createElementNS(SVGNS, 'polygon'); e.setAttribute('points', pontos(p)); e.setAttribute('fill', cor); e.setAttribute('stroke', '#1d1d1a'); g.appendChild(e); };
+    S.chao.forEach(p => poli(p, 'rgba(205,242,75,.25)'));
+    bloqueios.forEach(p => poli(p, 'rgba(255,80,60,.35)'));
+    svg.appendChild(g);
+
+    const pf = S.profundidade;
+    const c = {
+      id, el, W: sw, H: sh, cabe: cabeS, sala: S, moradores,
+      ordenar: (y) => {
+        // na sala, tudo é ordenado pela profundidade (quanto mais embaixo na imagem, mais na frente)
+        fr.forEach(f => { f.el.style.zIndex = Math.round(f.base); });
+        boneco.style.zIndex = Math.round(y);
+        moradores.forEach(o => { o.b.style.zIndex = Math.round(o.m.pos[1]); });
+      },
+      escala: (y) => pf.escalaFundo + (1 - pf.escalaFundo) * Math.max(0, Math.min(1, (y - pf.fundo) / (pf.frente - pf.fundo))),
+      pontos: S.pontos.map(p => ({
+        pos: p.pos, dica: p.dica,
+        fazer: p.acao === 'sair' ? () => sairSala() : p.acao === 'todo' ? () => abrirTarefas() : () => preencher(info(p.info)),
+        destacar: (on) => (etiquetas[p.info || p.id] || []).forEach(f => f(on))
+      }))
+    };
+    moradores.forEach(o => o.b.style.setProperty('--s', c.escala(o.m.pos[1])));
+    return c;
+  }
+
+  // vida dos moradores: acenam quando você chega e de vez em quando atendem o telefone
+  function animarMoradores(agora) {
+    (cena.moradores || []).forEach(o => {
+      const { C, q } = o;
+      if (agora < o.acenaAte) { q(Math.floor(agora / 260) % 2 === 0 ? C.aceno : C.parado); o.b.classList.remove('parado'); return; }
+      const ocupado = C.ocupado || C.telefone;   // quadros do "trabalhando" de cada um (telefone do Otávio, carta da Lia)
+      if (ocupado) {
+        if (!o.foneAte && agora > o.proximoFone) o.foneAte = agora + 6000;
+        if (o.foneAte && agora < o.foneAte) { q(ocupado[Math.floor(agora / 700) % ocupado.length]); o.b.classList.add('parado'); return; }
+        if (o.foneAte && agora >= o.foneAte) { o.foneAte = 0; o.proximoFone = agora + 20000 + Math.random() * 25000; }
+      }
+      q(C.parado); o.b.classList.add('parado');
+    });
+  }
+
+  const veu = document.getElementById('veu');
+  let trocando = false;
+  function trocarCena(nova, pos, dir, posOtavio) {
+    if (trocando) return;
+    trocando = true;
+    fechar();
+    veu.classList.add('on');
+    setTimeout(() => {
+      if (eu.perto) { eu.perto.destacar(false); eu.perto = null; dicaEntrar.hidden = true; }
+      cena.el.hidden = true;
+      cena = nova;
+      cena.el.hidden = false;
+      cena.el.appendChild(boneco);
+      boneco.style.zIndex = '';
+      teclas.clear();
+      [eu.x, eu.y] = pos; eu.dir = dir; eu.andando = false;
+      dimensionar();
+      (cena.moradores || []).forEach(o => { o.acenaAte = performance.now() + 1700; });
+      posicionar(); cena.ordenar(eu.y);
+      colocarSeg(posOtavio || pos);
+      palco.scrollLeft = (palco.scrollWidth - palco.clientWidth) / 2;
+      veu.classList.remove('on');
+      setTimeout(() => { trocando = false; }, 230);
+    }, 230);
+  }
+  function entrarSala(id) {
+    if (!SALAS[id] || !P) return;
+    const c = cenasProntas[id] || (cenasProntas[id] = montarSala(id));
+    // o Otávio entra logo atrás (pela borda de baixo da sala, ou pelo ponto que a sala indicar)
+    const S = SALAS[id], e = S.entrada;
+    trocarCena(c, e.slice(), S.dirEntrada || 'cima', S.entradaOtavio ? S.entradaOtavio.slice() : [e[0], Math.min(S.base.h - 2, e[1] + 50)]);
+  }
+  function sairSala() {
+    const a = porId[cena.id];
+    // você sai na frente da porta; o Otávio sai pela porta logo depois
+    trocarCena(cenaMapa, pontoAndavelMaisPerto(a ? a.saida : P.inicio), 'baixo', a ? a.porta.slice() : null);
+  }
+
+  // ---------- Prefeito ----------
+  const P = window.VILA_PERSONAGENS && window.VILA_PERSONAGENS.prefeito;
+  const boneco = document.getElementById('prefeito');
+  const sprite = boneco.querySelector('.sprite');
+  const rostoImg = document.getElementById('rosto');
+  const dicaEntrar = document.getElementById('dica-entrar');
+
+  const eu = {
+    x: 0, y: 0,
+    dir: 'baixo', andando: false, passo: 0, tempoPasso: 0,
+    acenandoAte: 0, rosto: '', rostoAte: 0, paradoDesde: performance.now(),
+    perto: null
+  };
+  const teclas = new Set();
+  let simular = () => null;
+  const MAPA_TECLAS = {
+    ArrowUp: 'cima', KeyW: 'cima', ArrowDown: 'baixo', KeyS: 'baixo',
+    ArrowLeft: 'esquerda', KeyA: 'esquerda', ArrowRight: 'direita', KeyD: 'direita'
+  };
+
+  function quadro(linha, coluna) {
+    const cols = P.colunas, lins = P.linhas;
+    sprite.style.backgroundPosition =
+      `${cols > 1 ? coluna / (cols - 1) * 100 : 0}% ${lins > 1 ? linha / (lins - 1) * 100 : 0}%`;
+  }
+  function mostrarRosto(nome, ms = 0) {
+    if (eu.rosto !== nome) { rostoImg.src = P.rostos[nome]; eu.rosto = nome; }
+    eu.rostoAte = ms ? performance.now() + ms : 0;
+  }
+  function posicionar() {
+    boneco.style.left = (eu.x / cena.W * 100) + '%';
+    boneco.style.top = (eu.y / cena.H * 100) + '%';
+    boneco.style.setProperty('--s', cena.escala(eu.y).toFixed(3));
+  }
+  // tamanho do Prefeito na cena atual (em cqw: 1cqw = 1% da largura da cena)
+  function dimensionar() {
+    const altura = cena.sala ? cena.sala.altura : P.altura;
+    const alturaCq = altura / cena.W * 100;
+    boneco.style.width = (alturaCq * P.quadro[0] / P.quadro[1]) + 'cqw';
+    boneco.style.height = alturaCq + 'cqw';
+    if (seg) dimensionarSeg();
+  }
+
+  // ---------- Otávio acompanha o Prefeito ----------
+  // ele anda pela mesma trilha que você fez (nunca atravessa parede nem prédio) e para alguns passos atrás
+  const O = window.VILA_PERSONAGENS && window.VILA_PERSONAGENS.otavio;
+  const seg = O ? (() => {
+    const b = document.createElement('div');
+    b.className = 'boneco parado'; b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = '<div class="sprite"></div>';
+    const sp = b.firstChild;
+    sp.style.backgroundImage = `url("${O.folha}")`;
+    sp.style.backgroundSize = `${O.colunas * 100}% ${O.linhas * 100}%`;
+    return { b, sp, x: 0, y: 0, dir: 'baixo', passo: 0, tempo: 0, trilha: [], andando: false,
+             paradoDesde: performance.now(), foneAte: 0, proximoFone: performance.now() + 40000 };
+  })() : null;
+  const infoOtavio = () => Object.assign({ cor: '#c98b72', regras: false, rosto: O.rostos && O.rostos.neutro, conversar: 'otavio' },
+    (SALAS.prefeitura && SALAS.prefeitura.infos.otavio) || { nome: 'Otávio', papel: 'Sub-prefeito', icone: 'prefeitura' });
+  const pontoSeg = { pos: [0, 0], dica: 'falar com o Otávio', fazer: () => preencher(infoOtavio()), destacar: () => {} };
+  function quadroSeg([l, c]) {
+    seg.sp.style.backgroundPosition = `${c / (O.colunas - 1) * 100}% ${l / (O.linhas - 1) * 100}%`;
+  }
+  function dimensionarSeg() {
+    const alt = (cena.sala ? cena.sala.altura : P.altura) / cena.W * 100;
+    seg.b.style.width = (alt * O.quadro[0] / O.quadro[1]) + 'cqw';
+    seg.b.style.height = alt + 'cqw';
+  }
+  function posicionarSeg() {
+    seg.b.style.left = (seg.x / cena.W * 100) + '%';
+    seg.b.style.top = (seg.y / cena.H * 100) + '%';
+    seg.b.style.setProperty('--s', cena.escala(seg.y).toFixed(3));
+    // na sala, ordena pela profundidade; no mapa, só fica atrás ou na frente do Prefeito
+    seg.b.style.zIndex = cena.sala ? Math.round(seg.y) : (seg.y > eu.y ? 21 : 19);
+    pontoSeg.pos = [seg.x, seg.y];
+  }
+  function colocarSeg(pos) {
+    if (!seg) return;
+    [seg.x, seg.y] = pos;
+    seg.trilha = [[eu.x, eu.y]];
+    seg.andando = false; seg.paradoDesde = performance.now();
+    cena.el.appendChild(seg.b);
+    dimensionarSeg(); quadroSeg(O.parado); posicionarSeg();
+  }
+  function atualizarSeg(agora, dt) {
+    const t = seg.trilha, ult = t[t.length - 1];
+    if (!ult || Math.hypot(eu.x - ult[0], eu.y - ult[1]) > 3) t.push([eu.x, eu.y]);
+    // quanto falta, pela trilha, até o Prefeito
+    let resto = 0, px = seg.x, py = seg.y;
+    for (const [x, y] of t) { resto += Math.hypot(x - px, y - py); px = x; py = y; }
+    const alvo = cena.sala ? 115 : 30;                       // distância que ele mantém
+    const vel = (cena.sala ? cena.sala.velocidade : P.velocidade) * cena.escala(seg.y);
+    let passo = Math.min(Math.max(0, resto - alvo), vel * (resto > alvo * 3 ? 1.35 : 1.02) * dt);
+    const x0 = seg.x, y0 = seg.y;
+    while (passo > 0 && t.length) {
+      const [tx, ty] = t[0], d = Math.hypot(tx - seg.x, ty - seg.y);
+      if (d <= passo) { seg.x = tx; seg.y = ty; passo -= d; t.shift(); }
+      else { seg.x += (tx - seg.x) / d * passo; seg.y += (ty - seg.y) / d * passo; passo = 0; }
+    }
+    if (!t.length) t.push([seg.x, seg.y]);
+    const mx = seg.x - x0, my = seg.y - y0, moveu = Math.hypot(mx, my) > 0.15;
+    if (moveu) {
+      if (Math.abs(mx) > Math.abs(my) * 0.8) seg.dir = mx > 0 ? 'direita' : 'esquerda';
+      else seg.dir = my > 0 ? 'baixo' : 'cima';
+      seg.tempo += dt;
+      if (seg.tempo > 0.13) { seg.tempo = 0; seg.passo = (seg.passo + 1) % O.andar.length; }
+      quadroSeg([O.direcoes[seg.dir], O.andar[seg.passo]]);
+      seg.paradoDesde = agora; seg.foneAte = 0;
+    } else {
+      // parado: de frente; de vez em quando atende o telefone (está falando com outro agente)
+      if (!seg.foneAte && agora - seg.paradoDesde > 8000 && agora > seg.proximoFone) seg.foneAte = agora + 6000;
+      if (seg.foneAte && agora < seg.foneAte) quadroSeg(O.telefone[Math.floor(agora / 700) % 2]);
+      else {
+        if (seg.foneAte) { seg.foneAte = 0; seg.proximoFone = agora + 30000 + Math.random() * 40000; }
+        quadroSeg(O.parado);
+      }
+    }
+    seg.b.classList.toggle('parado', !moveu && !seg.foneAte);
+    posicionarSeg();
+  }
+
+  // ---------- ponte com os agentes ----------
+  // Com o servidor da vila (servidor.py), o To Do e o chat ficam em arquivos dentro de agentes/,
+  // onde o Otávio e a Lia leem e respondem numa "rodada da vila". Sem ele, tudo fica só neste navegador.
+  let comArquivos = false;
+  async function api(caminho, corpo) {
+    const op = corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Vila': '1' }, body: JSON.stringify(corpo) } : {};
+    const r = await fetch(caminho, Object.assign({ cache: 'no-store' }, op));
+    if (!r.ok) throw new Error('api ' + r.status);
+    return r.json();
+  }
+
+  // ---------- To Do: tarefas que você lança para o Otávio fazer ou distribuir ----------
+  const CHAVE_TAREFAS = 'vila.tarefas.v1';
+  const todo = document.getElementById('todo');
+  const todoForm = document.getElementById('todo-form');
+  const todoTexto = document.getElementById('todo-texto');
+  const todoPrazo = document.getElementById('todo-prazo');
+  const btnTodo = document.getElementById('btn-todo');
+  document.getElementById('btn-todo-ic').innerHTML = icone('tarefas');
+  {
+    const r = document.getElementById('todo-rosto');
+    if (O && O.rostos) { const im = new Image(); im.src = O.rostos.neutro; im.alt = ''; r.appendChild(im); }
+    else { r.classList.remove('foto'); r.innerHTML = icone('tarefas'); }
+  }
+
+  function lerTarefasLocais() {
+    try { const l = JSON.parse(localStorage.getItem(CHAVE_TAREFAS) || '[]'); return Array.isArray(l) ? l : []; }
+    catch (e) { return []; }
+  }
+  let tarefas = lerTarefasLocais();
+  function salvarLocal() {
+    try { localStorage.setItem(CHAVE_TAREFAS, JSON.stringify(tarefas)); } catch (e) { /* armazenamento cheio ou bloqueado */ }
+  }
+  // uma mudança: no arquivo (o servidor aplica e devolve a lista) ou só no navegador
+  async function mudarTarefas(op) {
+    if (comArquivos) {
+      try { tarefas = await api('/api/tarefas', op); desenharTarefas(); return; }
+      catch (e) { avisoTodo('Não consegui falar com o servidor da vila; tente de novo.'); return; }
+    }
+    if (op.acao === 'nova') tarefas.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), texto: op.texto, para: 'otavio',
+      prazo: op.prazo || null, status: 'aberta', criadaEm: new Date().toISOString(), feitaEm: null });
+    if (op.acao === 'status') tarefas.forEach(t => { if (t.id === op.id) { t.status = op.status; t.feitaEm = op.status === 'feita' ? new Date().toISOString() : null; } });
+    if (op.acao === 'apagar') tarefas = tarefas.filter(t => t.id !== op.id);
+    salvarLocal(); desenharTarefas();
+  }
+  function avisoTodo(s) { const p = document.getElementById('todo-aviso'); p.textContent = s; p.hidden = !s; }
+  const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const dataCurta = (iso) => { const [a, m, d] = String(iso).slice(0, 10).split('-'); return d && m ? `${d}/${m}` : ''; };
+  const NOMES = { otavio: 'Otávio', lia: 'Lia' };
+  M.areas.forEach(a => { if (!a.livre) NOMES[a.id] = NOMES[a.id] || a.nome; });
+  // caminho de um arquivo dos agentes citado no andamento (rascunho ou entrega), para abrir na vila
+  const arquivoCitado = (s) => { const m = /\b((?:lia|otavio)\/(?:rascunhos|entregas|briefing)\/[\w.-]+\.md)\b/.exec(s || ''); return m ? 'agentes/' + m[1] : null; };
+
+  function linhaTarefa(t) {
+    const li = document.createElement('li');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = t.status === 'feita';
+    cb.setAttribute('aria-label', t.status === 'feita' ? 'Reabrir tarefa' : 'Marcar como feita');
+    cb.addEventListener('change', () => mudarTarefas({ acao: 'status', id: t.id, status: cb.checked ? 'feita' : 'aberta' }));
+    const meio = document.createElement('div');
+    const txt = document.createElement('div'); txt.className = 'txt'; txt.textContent = t.texto;
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const chip = (s, cls = '') => { const c = document.createElement('span'); c.className = 'chip ' + cls; c.textContent = s; meta.appendChild(c); return c; };
+    if (t.status !== 'feita' && t.situacao && t.situacao !== 'nova') {
+      chip(t.situacao + (t.responsavel && t.responsavel !== 'otavio' ? ' · ' + (NOMES[t.responsavel] || t.responsavel) : ''),
+        t.situacao === 'pronta para o Prefeito' || t.situacao === 'esperando o Prefeito' ? 'pronta' : 'andando');
+    } else if (t.status !== 'feita' && comArquivos) chip('com o Otávio', 'andando');
+    if (t.prazo) chip('até ' + dataCurta(t.prazo), t.status !== 'feita' && t.prazo < hojeISO() ? 'atrasada' : '');
+    chip(t.status === 'feita' && t.feitaEm ? 'feita ' + dataCurta(t.feitaEm) : 'lançada ' + dataCurta(t.criadaEm));
+    meio.append(txt, meta);
+    const and = Array.isArray(t.andamento) ? t.andamento : [];
+    if (and.length) {
+      const u = and[and.length - 1];
+      const n = document.createElement('div'); n.className = 'andamento';
+      n.textContent = `${NOMES[u.quem] || u.quem || ''}: ${u.texto || ''}`;
+      const arq = [...and].reverse().map(x => arquivoCitado(x.texto)).find(Boolean);
+      if (arq) {
+        const a = document.createElement('a'); a.href = arq; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = arq.includes('/rascunhos/') ? 'ver rascunho' : 'ver entrega';
+        n.append(' ', a);
+      }
+      meio.appendChild(n);
+    }
+    const x = document.createElement('button'); x.className = 'apagar'; x.type = 'button'; x.textContent = '×';
+    x.setAttribute('aria-label', 'Apagar tarefa');
+    x.addEventListener('click', () => { if (confirm('Apagar esta tarefa?\n\n' + t.texto)) mudarTarefas({ acao: 'apagar', id: t.id }); });
+    li.append(cb, meio, x);
+    return li;
+  }
+  function desenharTarefas() {
+    const abertas = tarefas.filter(t => t.status !== 'feita')
+      .sort((a, b) => (a.prazo || '9999').localeCompare(b.prazo || '9999') || String(a.criadaEm).localeCompare(String(b.criadaEm)));
+    const feitas = tarefas.filter(t => t.status === 'feita').sort((a, b) => (b.feitaEm || '').localeCompare(a.feitaEm || ''));
+    const ua = document.getElementById('todo-abertas'), uf = document.getElementById('todo-feitas');
+    ua.replaceChildren(...abertas.map(linhaTarefa));
+    uf.replaceChildren(...feitas.map(linhaTarefa));
+    document.getElementById('todo-vazio').hidden = abertas.length > 0;
+    document.getElementById('todo-feitas-box').hidden = feitas.length === 0;
+    document.getElementById('todo-feitas-tit').textContent = `Feitas (${feitas.length})`;
+    document.getElementById('btn-todo-qtd').textContent = abertas.length ? String(abertas.length) : '';
+    document.getElementById('todo-regra').textContent = comArquivos
+      ? 'As tarefas ficam em agentes/otavio/tarefas.json. O Otávio decide quem faz e atualiza o andamento a cada rodada da vila (peça "rode a vila" no Claude). Nada é enviado, pago ou publicado sem o seu sim.'
+      : 'Sem o servidor da vila, as tarefas ficam só neste navegador e os agentes não as veem. Abra a vila pelo servidor.py para o Otávio receber.';
+  }
+  todoForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const texto = todoTexto.value.trim(); if (!texto) return;
+    mudarTarefas({ acao: 'nova', texto, prazo: todoPrazo.value || null });   // o Otávio sempre decide quem executa
+    todoTexto.value = ''; todoPrazo.value = ''; todoTexto.focus();
+    // o Otávio pega o telefone para encaminhar o pedido
+    if (seg) { const agora = performance.now(); seg.foneAte = agora + 4500; seg.paradoDesde = agora - 9000; }
+  });
+  todoTexto.addEventListener('keydown', (e) => {   // Enter lança; Shift+Enter quebra a linha
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); todoForm.requestSubmit(); }
+  });
+  function abrirTarefas() {
+    fechar();
+    desenharTarefas(); atualizarTarefas();
+    todo.classList.add('aberto'); todo.setAttribute('aria-hidden', 'false');
+    btnTodo.setAttribute('aria-expanded', 'true');
+    setTimeout(() => todoTexto.focus({ preventScroll: true }), 50);
+  }
+  function fecharTarefas(devolverFoco = true) {
+    if (!todo.classList.contains('aberto')) return;
+    todo.classList.remove('aberto'); todo.setAttribute('aria-hidden', 'true');
+    btnTodo.setAttribute('aria-expanded', 'false');
+    if (devolverFoco) btnTodo.focus({ preventScroll: true });
+  }
+  btnTodo.addEventListener('click', () => todo.classList.contains('aberto') ? fecharTarefas() : abrirTarefas());
+  document.getElementById('todo-fechar').addEventListener('click', () => fecharTarefas());
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyT' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || chatAberto()) return;
+    const el = document.activeElement;
+    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+    e.preventDefault();
+    todo.classList.contains('aberto') ? fecharTarefas() : abrirTarefas();
+  });
+  window.addEventListener('storage', (e) => { if (!comArquivos && e.key === CHAVE_TAREFAS) { tarefas = lerTarefasLocais(); desenharTarefas(); } });
+  async function atualizarTarefas() {
+    if (!comArquivos) return;
+    try { const l = await api('/api/tarefas'); if (JSON.stringify(l) !== JSON.stringify(tarefas)) { tarefas = l; desenharTarefas(); } } catch (e) {}
+  }
+  // descobre se o servidor da vila está no ar; se estiver, leva as tarefas que estavam só no navegador para o arquivo
+  (async () => {
+    try {
+      const doArquivo = await api('/api/tarefas');
+      comArquivos = true; tarefas = doArquivo;
+      const locais = lerTarefasLocais();
+      for (const t of locais) if (!tarefas.some(o => o.id === t.id)) tarefas = await api('/api/tarefas', Object.assign({ acao: 'importar' }, t));
+      if (locais.length) localStorage.removeItem(CHAVE_TAREFAS);
+      chatsDoArquivo();
+    } catch (e) { comArquivos = false; }
+    desenharTarefas();
+    setInterval(atualizarTarefas, 6000);
+  })();
+  function lancarTarefa(texto, prazo = null) { return mudarTarefas({ acao: 'nova', texto, prazo }); }
+
+  // ---------- chat com os agentes: você à esquerda, o agente à direita, com as expressões ----------
+  // Com o servidor, a mensagem vai para agentes/<agente>/conversa.json e o agente responde na rodada da vila.
+  // Sem o servidor, a resposta é um aviso fixo e fica tudo neste navegador.
+  const VP = window.VILA_PERSONAGENS || {};
+  const AGENTES = [
+    { id: 'otavio', nome: 'Otávio', papel: 'Sub-prefeito', cor: '#c98b72', C: VP.otavio,
+      primeira: 'Bom dia, Prefeito. Sem o servidor da vila eu não recebo suas mensagens. Se isso for um pedido, posso guardar no To Do.',
+      depois: ['Anotado, Prefeito. Quer que eu guarde no To Do?', 'Pode deixar comigo. Coloco no To Do para não esquecer?'] },
+    { id: 'lia', nome: 'Lia', papel: 'Diretora de comunicação', cor: (porId.comunicacao && porId.comunicacao.cor) || '#8a9db0', C: VP.lia,
+      primeira: 'Oi, Prefeito! Sem o servidor da vila eu não recebo suas mensagens. Se for um pedido, mando para o To Do do Otávio?',
+      depois: ['Anotei! Mando para o To Do do Otávio?'] }
+  ].filter(a => a.C);
+  const CHAVE_CHAT = 'vila.chat.v1';
+  const chatEl = document.getElementById('chat');
+  const chatMsgs = document.getElementById('chat-msgs');
+  const chatTexto = document.getElementById('chat-texto');
+  const chatForm = document.getElementById('chat-form');
+  let conversas = (() => { try { const o = JSON.parse(localStorage.getItem(CHAVE_CHAT) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+  const salvarChat = () => { if (!comArquivos) try { localStorage.setItem(CHAVE_CHAT, JSON.stringify(conversas)); } catch (e) {} };
+  let comQuem = AGENTES[0] ? AGENTES[0].id : null;
+  const agente = () => AGENTES.find(a => a.id === comQuem);
+  const deMim = (m) => m.de === 'eu' || m.de === 'prefeito';
+
+  // um retrato com troca suave de expressão; volta ao neutro depois de "ms"
+  function retrato(el, rostos) {
+    const img = el.querySelector('img'); let atual = '', volta = 0;
+    const r = {
+      rostos,
+      mostrar(nome, ms = 0) {
+        const src = (r.rostos && (r.rostos[nome] || r.rostos.neutro)) || '';
+        clearTimeout(volta);
+        if (ms) volta = setTimeout(() => r.mostrar('neutro'), ms);
+        if (src === atual) return;
+        atual = src; img.classList.add('saindo');
+        setTimeout(() => { img.src = src; img.classList.remove('saindo'); }, atual && img.src ? 120 : 0);
+      },
+      falar() { el.classList.remove('fala'); void el.offsetWidth; el.classList.add('fala'); }
+    };
+    return r;
+  }
+  const retEu = retrato(document.getElementById('chat-eu'), P && P.rostos);
+  const retEle = retrato(document.getElementById('chat-ele'), null);
+  [VP.otavio, VP.lia].forEach(C => C && C.rostos && Object.values(C.rostos).forEach(s => { const i = new Image(); i.src = s; }));
+
+  // expressão a partir do texto (bem simples, só para dar vida)
+  function humor(t) {
+    const s = String(t).toLowerCase();
+    if (/urgente|atrasad|atraso|problema|erro|preocup|socorro|perdi|cancel|reclama|ruim|difícil|dificil/.test(s)) return 'preocupado';
+    if (/obrigad|ótimo|otimo|perfeito|parab|show|legal|valeu|adorei|excelente|maravilh|bom trabalho|consegui|pronto|feito/.test(s)) return 'feliz';
+    if (/!!|nossa|uau|sério\?|serio\?|não acredito|nao acredito/.test(s)) return 'surpreso';
+    if (/\?/.test(s)) return 'pensativo';
+    return 'neutro';
+  }
+  const hora = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+  function balao(m) {
+    const d = document.createElement('div'); d.className = 'msg ' + (deMim(m) ? 'eu' : 'ele');
+    d.append(m.texto);
+    if (m.tarefa) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'acao';
+      const feito = () => { b.textContent = '✓ No To Do'; b.disabled = true; };
+      if (m.tarefaFeita) feito(); else b.textContent = 'Mandar para o To Do';
+      b.addEventListener('click', () => { lancarTarefa(m.tarefa); m.tarefaFeita = true; salvarChat(); feito(); retEle.mostrar('feliz', 2200); });
+      d.append(document.createElement('br'), b);
+    }
+    const h = document.createElement('span'); h.className = 'hora';
+    h.textContent = hora(m.em) + (comArquivos && deMim(m) && m.respondida === false ? ' · entregue, aguardando a rodada da vila' : '');
+    d.append(h);
+    return d;
+  }
+  function desenharChat() {
+    const a = agente(); if (!a) return;
+    chatEl.style.setProperty('--c', a.cor);
+    const abas = document.getElementById('chat-abas'); abas.textContent = '';
+    AGENTES.forEach(x => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'aba'; b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', x.id === comQuem ? 'true' : 'false'); b.style.setProperty('--c', x.cor);
+      if (x.C.rostos) { const im = new Image(); im.src = x.C.rostos.neutro; im.alt = ''; b.appendChild(im); }
+      b.append(x.nome);
+      b.addEventListener('click', () => { if (x.id !== comQuem) { comQuem = x.id; desenharChat(); buscarChat(); chatTexto.focus(); } });
+      abas.appendChild(b);
+    });
+    document.getElementById('chat-ele-nome').textContent = a.nome;
+    document.getElementById('chat-ele-papel').textContent = a.papel;
+    document.querySelector('#chat-ele img').alt = a.nome;
+    if (retEle.rostos !== a.C.rostos) { retEle.rostos = a.C.rostos; retEle.mostrar('neutro'); }
+    const artigo = a.id === 'lia' ? 'a' : 'o';
+    chatTexto.placeholder = `Escreva para ${artigo} ${a.nome}…`;
+    document.getElementById('chat-nota').textContent = comArquivos
+      ? `A conversa fica em agentes/${a.id}/conversa.json. ${artigo === 'a' ? 'A' : 'O'} ${a.nome} responde na próxima rodada da vila (peça "rode a vila" no Claude). Enter envia.`
+      : `Sem o servidor da vila, ${artigo} ${a.nome} não recebe as mensagens: a conversa fica só neste navegador. Enter envia.`;
+    const lista = conversas[a.id] || [];
+    chatMsgs.textContent = '';
+    if (!lista.length) {
+      const v = document.createElement('p'); v.className = 'vazio-chat';
+      v.textContent = `Comece a conversa com ${artigo} ${a.nome}.`; chatMsgs.appendChild(v);
+    } else lista.forEach(m => chatMsgs.appendChild(balao(m)));
+    chatMsgs.scrollTop = chatMsgs.scrollHeight;
+  }
+  // com o servidor: busca a conversa no arquivo e anima quando chega resposta nova
+  async function buscarChat(animar = false) {
+    if (!comArquivos) return;
+    const a = agente(); if (!a) return;
+    try {
+      const l = await api('/api/chat/' + a.id);
+      const antes = conversas[a.id] || [];
+      if (JSON.stringify(l) === JSON.stringify(antes)) return;
+      const novas = l.filter(m => !deMim(m) && !antes.some(o => o.id === m.id));
+      conversas[a.id] = l;
+      if (chatAberto() && comQuem === a.id) {
+        desenharChat();
+        if (novas.length && animar) { retEle.falar(); retEle.mostrar(humor(novas[novas.length - 1].texto) === 'preocupado' ? 'preocupado' : 'feliz', 2600); }
+      }
+    } catch (e) {}
+  }
+  function chatsDoArquivo() { conversas = {}; }
+  let respondendo = 0;
+  chatForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const a = agente(); const texto = chatTexto.value.trim(); if (!a || !texto) return;
+    chatTexto.value = ''; ajustarAltura();
+    const h = humor(texto);
+    retEu.falar(); retEu.mostrar(h === 'neutro' ? 'feliz' : h, 2600);
+    if (comArquivos) {
+      try { conversas[a.id] = await api('/api/chat/' + a.id, { texto }); desenharChat(); retEle.mostrar('pensativo', 3000); }
+      catch (err) { chatTexto.value = texto; document.getElementById('chat-nota').textContent = 'Não consegui entregar a mensagem: o servidor da vila não respondeu.'; }
+      return;
+    }
+    const lista = conversas[a.id] = conversas[a.id] || [];
+    const primeira = !lista.some(m => !deMim(m));
+    lista.push({ de: 'eu', texto, em: new Date().toISOString() });
+    salvarChat(); desenharChat();
+    const id = a.id; clearTimeout(respondendo);
+    retEle.mostrar('pensativo');
+    const dig = document.createElement('div'); dig.className = 'digitando'; dig.textContent = `${a.nome} está escrevendo…`;
+    chatMsgs.appendChild(dig); chatMsgs.scrollTop = chatMsgs.scrollHeight;
+    respondendo = setTimeout(() => {
+      const resp = primeira ? a.primeira : a.depois[Math.floor(Math.random() * a.depois.length)];
+      (conversas[id] = conversas[id] || []).push({ de: id, texto: resp, em: new Date().toISOString(), tarefa: texto });
+      salvarChat();
+      if (comQuem !== id) return;
+      desenharChat(); retEle.falar();
+      retEle.mostrar(h === 'preocupado' ? 'preocupado' : h === 'surpreso' ? 'surpreso' : 'feliz', 2600);
+    }, 1100 + Math.min(1400, texto.length * 12));
+  });
+  function ajustarAltura() { chatTexto.style.height = '46px'; chatTexto.style.height = Math.min(140, chatTexto.scrollHeight + 2) + 'px'; }
+  chatTexto.addEventListener('input', () => { ajustarAltura(); retEu.mostrar(chatTexto.value.trim() ? 'pensativo' : 'neutro'); });
+  chatTexto.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chatForm.requestSubmit(); } });
+
+  function chatAberto() { return chatEl.classList.contains('aberto'); }
+  function abrirChat(id) {
+    if (!AGENTES.length) return;
+    if (id && AGENTES.some(a => a.id === id)) comQuem = id;
+    fechar(); fecharTarefas(false);
+    retEu.mostrar('neutro'); desenharChat(); buscarChat();
+    chatEl.classList.add('aberto'); chatEl.setAttribute('aria-hidden', 'false');
+    setTimeout(() => chatTexto.focus({ preventScroll: true }), 60);
+  }
+  function fecharChat() {
+    if (!chatAberto()) return;
+    chatEl.classList.remove('aberto'); chatEl.setAttribute('aria-hidden', 'true');
+    if (document.activeElement && chatEl.contains(document.activeElement)) document.activeElement.blur();
+  }
+  setInterval(() => { if (chatAberto()) buscarChat(true); }, 4000);
+  // ---------- o que os agentes estão fazendo (agentes/estado.json, escrito a cada rodada da vila) ----------
+  let estadoVila = null;
+  const balaoOtavio = (() => {
+    if (!seg) return null;
+    const d = document.createElement('div'); d.className = 'fala-agente'; seg.b.appendChild(d); return d;
+  })();
+  let balaoAte = 0;
+  function falarOtavio(texto, ms = 7000) {
+    if (!balaoOtavio || !texto) return;
+    balaoOtavio.textContent = texto; balaoOtavio.classList.add('on');
+    clearTimeout(balaoAte); balaoAte = setTimeout(() => balaoOtavio.classList.remove('on'), ms);
+  }
+  const haQuanto = (iso) => {
+    const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (!isFinite(min)) return '';
+    if (min < 1) return 'agora há pouco';
+    if (min < 60) return `há ${min} min`;
+    const h = Math.round(min / 60); return h < 24 ? `há ${h} h` : `em ${new Date(iso).toLocaleDateString('pt-BR')}`;
+  };
+  function desenharEstado() {
+    const e = estadoVila; if (!e) return;
+    const ul = document.getElementById('todo-ultima');
+    if (e.ultimaRodada) { ul.hidden = false; ul.textContent = `Última rodada ${haQuanto(e.ultimaRodada)}: ${e.resumo || ''}`; }
+    const hist = Array.isArray(e.historico) ? e.historico.slice(0, 6) : [];
+    const di = document.getElementById('diario');
+    di.replaceChildren(...hist.map(h => {
+      const li = document.createElement('li'); const b = document.createElement('b');
+      b.textContent = (NOMES[h.quem] || h.quem || '') + ' '; li.append(b, `${h.texto || ''} (${hora(h.em)})`); return li;
+    }));
+    document.getElementById('diario-tit').hidden = !hist.length;
+  }
+  // o que o agente está fazendo agora, para os painéis
+  const fazendoAgora = (id) => {
+    const a = estadoVila && estadoVila.agentes && estadoVila.agentes[id];
+    return a && a.fazendo ? `Agora: ${a.fazendo}` : null;
+  };
+  async function buscarEstado() {
+    if (!comArquivos) return;
+    try {
+      const r = await fetch('agentes/estado.json', { cache: 'no-store' }); if (!r.ok) return;
+      const e = await r.json();
+      const antes = estadoVila;
+      estadoVila = e; desenharEstado();
+      const o = e.agentes && e.agentes.otavio;
+      // fala quando muda o que ele está fazendo (e uma vez ao abrir a vila)
+      if (o && o.fazendo && (!antes || !antes.agentes || !antes.agentes.otavio || antes.agentes.otavio.em !== o.em)) falarOtavio(o.fazendo);
+    } catch (err) {}
+  }
+  setTimeout(buscarEstado, 1500);
+  setInterval(buscarEstado, 15000);
+  // de vez em quando o Otávio lembra em voz alta o que está fazendo
+  setInterval(() => { const t = fazendoAgora('otavio'); if (t && Math.random() < 0.5) falarOtavio(t.replace(/^Agora: /, ''), 5000); }, 45000);
+  // abre só pelo botão "Conversar" no painel de cada agente
+  document.getElementById('chat-fechar').addEventListener('click', fecharChat);
+
+  if (P) {
+    Object.values(P.rostos).forEach(src => { const i = new Image(); i.src = src; });
+    dimensionar();
+    sprite.style.backgroundImage = `url("${P.folha}")`;
+    sprite.style.backgroundSize = `${P.colunas * 100}% ${P.linhas * 100}%`;
+    [eu.x, eu.y] = pontoAndavelMaisPerto(P.inicio);
+    quadro(...P.parado);
+    mostrarRosto('neutro');
+    posicionar();
+    // ao abrir a vila, o Otávio sai da Prefeitura para te encontrar
+    colocarSeg(porId.prefeitura ? porId.prefeitura.porta.slice() : [eu.x, eu.y]);
+
+    const ehDeDigitar = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || ehDeDigitar(document.activeElement) || chatAberto()) return;
+      if (MAPA_TECLAS[e.code] && !(e.code === 'KeyD' && e.shiftKey)) {
+        teclas.add(e.code);
+        e.preventDefault();
+      } else if (e.code === 'KeyE' && !e.repeat) {
+        eu.acenandoAte = performance.now() + 1600;
+        mostrarRosto('feliz', 1600);
+      } else if (e.key === 'Enter' && eu.perto && !painel.classList.contains('aberto') && !trocando) {
+        e.preventDefault();
+        eu.perto.fazer();
+      }
+    });
+    document.addEventListener('keyup', (e) => teclas.delete(e.code));
+    window.addEventListener('blur', () => teclas.clear());
+
+    let ultimo = performance.now();
+    function quadroDoLaco(agora) {
+      const dt = Math.min(0.05, (agora - ultimo) / 1000);
+      ultimo = agora;
+      atualizar(agora, dt);
+      requestAnimationFrame(quadroDoLaco);
+    }
+    // para testes: anda segurando as teclas por alguns segundos, sem depender da tela
+    simular = (codigos, segundos) => {
+      codigos.forEach(c => teclas.add(c));
+      let t = performance.now();
+      for (let i = 0; i < segundos * 60; i++) { t += 1000 / 60; atualizar(t, 1 / 60); }
+      codigos.forEach(c => teclas.delete(c));
+      atualizar(t + 16, 1 / 60);
+      return [Math.round(eu.x), Math.round(eu.y), eu.dir];
+    };
+    function atualizar(agora, dt) {
+      let vx = 0, vy = 0;
+      teclas.forEach(k => {
+        const d = MAPA_TECLAS[k];
+        if (d === 'cima') vy -= 1; if (d === 'baixo') vy += 1;
+        if (d === 'esquerda') vx -= 1; if (d === 'direita') vx += 1;
+      });
+      const querAndar = vx !== 0 || vy !== 0;
+
+      if (querAndar) {
+        const n = Math.hypot(vx, vy);
+        // na sala, anda mais devagar ao fundo (perspectiva)
+        const vel = (cena.sala ? cena.sala.velocidade : P.velocidade) * cena.escala(eu.y);
+        const cabe = cena.cabe;
+        const dx = vx / n * vel * dt, dy = vy / n * vel * dt;
+        // na diagonal mostra o perfil; reto, mostra frente ou costas
+        eu.dir = vx !== 0 ? (vx > 0 ? 'direita' : 'esquerda') : (vy > 0 ? 'baixo' : 'cima');
+        // tenta a direção pedida; se bater, escorrega junto da borda (trilhas diagonais, cantos de muro)
+        const passo = Math.hypot(dx, dy);
+        const ang = Math.atan2(dy, dx);
+        let moveu = false;
+        // espaço livre olhando à frente numa direção (evita escorregar para dentro de um beco)
+        const folga = (a) => {
+          let n = 0;
+          for (let d = 4; d <= 24; d += 4) { if (cabe(eu.x + Math.cos(a) * d, eu.y + Math.sin(a) * d)) n++; else break; }
+          return n;
+        };
+        for (const nivel of [0, 0.25, 0.5, 0.75, 1, 1.25]) {
+          const lados = nivel === 0 ? [0] : [nivel, -nivel].sort((a, b) => folga(ang + b) - folga(ang + a));
+          for (const desvio of lados) {
+            const fator = Math.cos(desvio);               // quanto mais desvia, mais devagar
+            const mx = Math.cos(ang + desvio) * passo * fator, my = Math.sin(ang + desvio) * passo * fator;
+            if (cabe(eu.x + mx, eu.y + my) && (nivel === 0 || folga(ang + desvio) >= 2)) {
+              eu.x += mx; eu.y += my; moveu = true;
+              // vira para onde está andando de verdade (ao escorregar numa trilha diagonal)
+              if (nivel >= 0.75) eu.dir = Math.abs(mx) >= Math.abs(my) ? (mx > 0 ? 'direita' : 'esquerda') : (my > 0 ? 'baixo' : 'cima');
+              break;
+            }
+          }
+          if (moveu) break;
+        }
+        if (!moveu && eu.andando !== 'bateu') mostrarRosto('surpreso', 700);
+        eu.andando = moveu ? true : 'bateu';
+        eu.acenandoAte = 0;
+        eu.paradoDesde = agora;
+      } else {
+        eu.andando = false;
+      }
+
+      // animação
+      boneco.classList.toggle('parado', eu.andando !== true);
+      if (eu.andando === true) {
+        eu.tempoPasso += dt;
+        if (eu.tempoPasso > 0.13) { eu.tempoPasso = 0; eu.passo = (eu.passo + 1) % P.andar.length; }
+        quadro(P.direcoes[eu.dir], P.andar[eu.passo]);
+      } else if (agora < eu.acenandoAte) {
+        const alto = Math.floor(agora / 260) % 2 === 0;
+        alto ? quadro(...P.aceno) : quadro(...P.parado);
+      } else if (eu.andando === 'bateu') {
+        quadro(P.direcoes[eu.dir], 1);
+      } else {
+        eu.passo = 0;
+        // parado: olha para quem está vendo
+        // parado: olha para quem está vendo; depois de 20 s parado, leva a mão ao queixo
+        (P.pensando && agora - eu.paradoDesde > 20000) ? quadro(...P.pensando) : quadro(...P.parado);
+      }
+
+      // rosto
+      if (eu.rostoAte && agora > eu.rostoAte) mostrarRosto('neutro');
+      if (!eu.rostoAte && !eu.andando && agora - eu.paradoDesde > 20000) mostrarRosto('pensativo');
+      if (!eu.rostoAte && eu.andando === true && eu.rosto !== 'neutro') mostrarRosto('neutro');
+
+      // perto de uma porta (ou de algo da sala)?
+      let perto = null, melhor = 70;
+      cena.pontos.forEach(p => {
+        const d = Math.hypot(p.pos[0] - eu.x, p.pos[1] - eu.y);
+        if (d < melhor) { melhor = d; perto = p; }
+      });
+      // sem porta ou objeto por perto, o Enter fala com o Otávio (ele está sempre do seu lado)
+      if (!perto && seg && Math.hypot(seg.x - eu.x, seg.y - eu.y) < (cena.sala ? 190 : 60)) perto = pontoSeg;
+      if (perto !== eu.perto && !trocando) {
+        if (eu.perto) eu.perto.destacar(false);
+        eu.perto = perto;
+        if (perto) {
+          perto.destacar(true);
+          dicaEntrar.innerHTML = '<kbd>Enter</kbd> ';
+          dicaEntrar.append(perto.dica);
+        }
+        dicaEntrar.hidden = !perto;
+      }
+
+      animarMoradores(agora);
+      if (seg && !trocando) atualizarSeg(agora, dt);
+      posicionar();
+      cena.ordenar(eu.y);
+      seguirComCamera();
+    }
+    requestAnimationFrame(quadroDoLaco);
+  }
+
+  // tela em pé: a vila rola para os lados acompanhando o Prefeito
+  function seguirComCamera() {
+    if (palco.scrollWidth <= palco.clientWidth) return;
+    const r = cena.el.getBoundingClientRect();
+    const px = eu.x / cena.W * r.width;
+    const margem = palco.clientWidth * 0.3;
+    if (px - palco.scrollLeft < margem) palco.scrollLeft = px - margem;
+    else if (px - palco.scrollLeft > palco.clientWidth - margem) palco.scrollLeft = px - palco.clientWidth + margem;
+  }
+
+  // para testes
+  window.Vila = { abrir, fechar, alternarDepuracao, eu, andavel, naMascara, escondido, PREDIOS, simular: (c, s) => simular(c, s),
+                  entrarSala, sairSala, get cena() { return cena; }, otavio: seg };
+})();
+</script>
+</body>
+</html>

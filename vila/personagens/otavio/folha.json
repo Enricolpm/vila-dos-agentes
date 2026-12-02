@@ -1,0 +1,24 @@
+{
+  "imagem": "caminhada.png",
+  "origem": "caminhada-3d-original.jpg (Dreamina, estilo 3D), recortada sem o fundo magenta e corrigida por código; a folha antiga em 2D está em caminhada-v1.png",
+  "quadro": { "largura": 200, "altura": 250 },
+  "colunas": 3,
+  "linhas": { "baixo": 0, "cima": 1, "direita": 2, "esquerda": 3, "extras": 4 },
+  "animacoes": {
+    "andar": { "quadros": [0, 1, 2, 1], "obs": "passo, pernas juntas, outro passo, pernas juntas" },
+    "parado": { "linha": 0, "quadro": 1 },
+    "acenar": { "linha": 4, "quadro": 0 },
+    "telefone": { "linha": 4, "quadros": [1, 2], "obs": "1 = falando, 2 = ouvindo" }
+  },
+  "ajustes": [
+    "todas as linhas na mesma altura (232 px da cabeça aos pés)",
+    "baixo: os dois passos vieram com o mesmo pé; o segundo ganhou as canelas e os sapatos espelhados",
+    "cima: só havia um passo; o outro vem dele com as pernas espelhadas dos joelhos para baixo",
+    "direita e esquerda: no segundo passo a perna da frente vira a de trás (troca de sombra)",
+    "aceno: o Nano acenou com as duas mãos e largou a prancheta; ficou só a mão direita levantada, com o braço esquerdo, a prancheta e a perna direita do quadro do telefone",
+    "ouvindo: a marca d'água cobria os sapatos; os sapatos vieram do quadro falando",
+    "cor: o fundo magenta deixou tudo rosado e sem contraste; tirei o tom rosa (verde +9%, azul -5%), subi o contraste (1,18) e baixei um pouco a saturação, para bater com o Prefeito",
+    "luz lateral: a IA estourou o contorno (luz de recorte forte); escureci a faixa de 18 px junto à borda, mais nos pixels claros e mantendo o tom quente, e baixei um pouco os médios",
+    "marcas d'água removidas; cabeça no mesmo lugar no parado, no aceno e no telefone"
+  ]
+}

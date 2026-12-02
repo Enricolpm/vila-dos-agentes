@@ -1,0 +1,19 @@
+﻿{
+  "imagem": "caminhada.png",
+  "origem": "caminhada-v3-original.webp (Nano Banana, fundo creme), recortada e corrigida à mão; a versão anterior está em caminhada-v2.png",
+  "quadro": { "largura": 200, "altura": 250 },
+  "colunas": 3,
+  "linhas": { "baixo": 0, "cima": 1, "direita": 2, "esquerda": 3, "aceno": 4 },
+  "animacoes": {
+    "andar": { "quadros": [0, 1, 2, 1], "obs": "passo, pernas juntas, outro passo, pernas juntas" },
+    "parado": { "linha": 0, "quadro": 1 },
+    "acenar": { "linha": 4, "quadro": 0 }
+  },
+  "ajustes": [
+    "todas as linhas com a mesma altura (240 px da cabeça aos pés)",
+    "de frente: o rosto de sorriso leve do quadro 0 nos três quadros",
+    "de frente, quadro 1 (pernas juntas): perna esquerda apoiada do quadro 0 + perna direita apoiada do quadro 2",
+    "perfil: rosto do quadro 0 nos três; no passo 3 a perna da frente vira a de longe (cor trocada); a esquerda é a direita espelhada",
+    "aceno: pés cortados na imagem original, ganhou as pernas do quadro parado; quadros do telefone descartados"
+  ]
+}

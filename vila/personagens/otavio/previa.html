@@ -1,0 +1,25 @@
+﻿<!doctype html>
+<meta charset="utf-8">
+<title>Prévia Otávio</title>
+<style>
+  body { background: #e9e3d3; font: 14px system-ui; display: flex; gap: 40px; padding: 30px; flex-wrap: wrap; }
+  .c { text-align: center; }
+  .s { background-image: url('caminhada.png?v=2'); background-repeat: no-repeat; margin: 0 auto 8px; }
+</style>
+<div id="raiz"></div>
+<script>
+  const QW = 200, QH = 250;
+  const casos = [['esquerda', 3, [0,1,2,1]], ['direita', 2, [0,1,2,1]], ['baixo', 0, [0,1,2,1]], ['cima', 1, [0,1,2,1]], ['telefone', 4, [1,1,2,2]], ['aceno', 4, [0]]];
+  const raiz = document.body;
+  const els = [];
+  for (const esc of [0.25, 0.8]) for (const [nome, lin, seq] of casos) {
+    const d = document.createElement('div'); d.className = 'c';
+    const s = document.createElement('div'); s.className = 's';
+    s.style.width = QW * esc + 'px'; s.style.height = QH * esc + 'px';
+    s.style.backgroundSize = (QW * 3 * esc) + 'px ' + (QH * 5 * esc) + 'px';
+    d.append(s, nome); raiz.append(d); els.push({ s, lin, seq, esc });
+  }
+  let i = 0;
+  setInterval(() => { i++; for (const e of els) { const col = e.seq[i % e.seq.length]; e.s.style.backgroundPosition = `${-col * QW * e.esc}px ${-e.lin * QH * e.esc}px`; } }, 160);
+</script>
+

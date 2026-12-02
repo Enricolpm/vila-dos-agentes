@@ -1,0 +1,18 @@
+# Lista branca: só a Vila dos Agentes vai para o GitHub.
+# Todo o resto desta pasta (apresentações, planilhas, outros projetos) fica só no PC.
+/*
+!/.gitignore
+!/.gitattributes
+!/.claude/
+/.claude/*
+!/.claude/agents/
+/.claude/agents/*
+!/.claude/agents/otavio.md
+!/.claude/agents/lia.md
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/rodar-vila/
+!/vila/
+
+*.tmp
+__pycache__/

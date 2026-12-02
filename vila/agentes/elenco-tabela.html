@@ -1,0 +1,423 @@
+<title>Elenco da Vila</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Layout: uma tabela larga de fichas, com a primeira coluna (casa + nome) fixa e grupos de colunas que se mostram ou escondem. */
+  :root {
+    --chao: #eef0e7;
+    --papel: #fbfbf6;
+    --tinta: #2e3229;
+    --tinta-2: #646a5b;
+    --linha: #d9dccf;
+    --musgo: #4f6b4a;
+    --musgo-claro: #dfe8d8;
+    --aviso: #9a6a1f;
+    --aviso-claro: #f5e8cf;
+    --perigo: #a2483a;
+    --display: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+    --texto: "Inter", "Segoe UI", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --chao: #1b2019; --papel: #242a21; --tinta: #e6e9df; --tinta-2: #a5ac9a;
+      --linha: #39412f; --musgo: #9cc293; --musgo-claro: #2e3b2a;
+      --aviso: #e2b866; --aviso-claro: #3d3320; --perigo: #e48b7b;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --chao: #1b2019; --papel: #242a21; --tinta: #e6e9df; --tinta-2: #a5ac9a;
+    --linha: #39412f; --musgo: #9cc293; --musgo-claro: #2e3b2a;
+    --aviso: #e2b866; --aviso-claro: #3d3320; --perigo: #e48b7b;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--chao); color: var(--tinta);
+    font: 400 14px/1.5 var(--texto);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 48px;
+  }
+  .topo { max-width: 1200px; margin: 0 auto 18px; display: grid; gap: 6px; }
+  h1 { margin: 0; font: 800 30px/1.15 var(--display); letter-spacing: -.01em; text-wrap: balance; }
+  .sub { margin: 0; color: var(--tinta-2); max-width: 68ch; }
+
+  .barra {
+    max-width: 1200px; margin: 0 auto 12px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  }
+  .grupos { display: flex; flex-wrap: wrap; gap: 6px; }
+  .grupos button, .botao {
+    font: 600 13px/1 var(--texto); color: var(--tinta);
+    background: var(--papel); border: 1px solid var(--linha);
+    border-radius: 999px; padding: 8px 13px; cursor: pointer;
+  }
+  .grupos button[aria-pressed="true"] { background: var(--musgo); border-color: var(--musgo); color: var(--papel); }
+  .botao.forte { background: var(--musgo); border-color: var(--musgo); color: var(--papel); }
+  .grupos button:focus-visible, .botao:focus-visible, select:focus-visible, textarea:focus-visible, .apagar:focus-visible {
+    outline: 2px solid var(--musgo); outline-offset: 2px;
+  }
+  .espaco { flex: 1; }
+  .estado-geral { color: var(--tinta-2); font-size: 13px; }
+
+  .moldura {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--linha); border-radius: 14px;
+    background: var(--papel);
+  }
+  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  th, td { border-bottom: 1px solid var(--linha); vertical-align: top; text-align: left; }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--papel);
+    font: 600 11.5px/1.2 var(--texto); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--tinta-2); padding: 12px 10px 10px;
+  }
+  thead th .dica { display: block; margin-top: 3px; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 11.5px; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td { padding: 6px; }
+  .fixa { position: sticky; left: 0; z-index: 1; background: var(--papel); border-right: 1px solid var(--linha); }
+  thead .fixa { z-index: 3; }
+
+  .cabeca { display: grid; gap: 4px; width: 190px; padding: 4px; }
+  .casa { display: flex; align-items: center; gap: 7px; }
+  .ponto { width: 11px; height: 11px; border-radius: 50%; flex: none; background: var(--c, #b9b29a); }
+
+  textarea, input, select {
+    width: 100%; font: inherit; color: var(--tinta);
+    background: transparent; border: 1px solid transparent; border-radius: 8px;
+    padding: 6px 7px; resize: none; overflow: hidden;
+  }
+  textarea:hover, input:hover, select:hover { border-color: var(--linha); }
+  textarea:focus, input:focus, select:focus { background: var(--chao); border-color: var(--musgo); outline: none; }
+  .nome { font: 800 16px/1.25 var(--display); }
+  .casa input { font-weight: 600; color: var(--tinta-2); padding-block: 3px; }
+  .col-curta { width: 170px; }
+  .col-media { width: 240px; }
+  .col-longa { width: 300px; }
+
+  .linha-baixo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 4px; }
+  select.status { width: auto; font-weight: 600; font-size: 12.5px; border-radius: 999px; padding: 4px 8px; }
+  select.status[data-v="rascunho"] { background: var(--aviso-claro); color: var(--aviso); }
+  select.status[data-v="aprovado"] { background: var(--musgo-claro); color: var(--musgo); }
+  .salvo { font-size: 12px; color: var(--tinta-2); min-height: 1em; }
+  .apagar {
+    margin-left: auto; border: 0; background: none; color: var(--tinta-2);
+    font: 600 12px/1 var(--texto); padding: 5px 6px; border-radius: 6px; cursor: pointer;
+  }
+  .apagar:hover { color: var(--perigo); }
+  .apagar.confirmar { color: var(--papel); background: var(--perigo); }
+
+  .vazio { padding: 40px 20px; text-align: center; color: var(--tinta-2); }
+  .vazio b { display: block; color: var(--tinta); font: 800 18px/1.3 var(--display); margin-bottom: 4px; }
+  .rodape { max-width: 1200px; margin: 12px auto 0; color: var(--tinta-2); font-size: 12.5px; }
+
+  [data-grupo] { }
+  table.esconde-personagem [data-grupo="personagem"],
+  table.esconde-trabalho [data-grupo="trabalho"],
+  table.esconde-limites [data-grupo="limites"],
+  table.esconde-notas [data-grupo="notas"] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="topo">
+  <h1>Elenco da Vila</h1>
+  <p class="sub">Uma linha por personagem. Clique em qualquer campo para editar; tudo é salvo sozinho. Nas colunas de listas, escreva um item por linha.</p>
+</header>
+
+<div class="barra">
+  <div class="grupos" role="group" aria-label="Colunas visíveis">
+    <button type="button" id="g-personagem" data-g="personagem" aria-pressed="true">Personagem</button>
+    <button type="button" id="g-trabalho" data-g="trabalho" aria-pressed="true">Trabalho</button>
+    <button type="button" id="g-limites" data-g="limites" aria-pressed="true">Limites</button>
+    <button type="button" id="g-notas" data-g="notas" aria-pressed="true">Notas</button>
+  </div>
+  <span class="espaco"></span>
+  <span class="estado-geral" id="estado-geral">Carregando o elenco…</span>
+  <button type="button" class="botao forte" id="adicionar" hidden>Adicionar personagem</button>
+</div>
+
+<div class="moldura">
+  <table id="tabela">
+    <thead>
+      <tr>
+        <th class="fixa">Casa e nome</th>
+        <th data-grupo="personagem" class="col-curta">Cargo</th>
+        <th data-grupo="personagem" class="col-media">Personalidade</th>
+        <th data-grupo="personagem" class="col-media">Jeito de falar<span class="dica">uma frase de exemplo</span></th>
+        <th data-grupo="personagem" class="col-longa">Aparência<span class="dica">vira o prompt do retrato</span></th>
+        <th data-grupo="trabalho" class="col-longa">Do que cuida<span class="dica">um item por linha</span></th>
+        <th data-grupo="trabalho" class="col-media">Primeiro trabalho</th>
+        <th data-grupo="trabalho" class="col-curta">Ajudante</th>
+        <th data-grupo="limites" class="col-media">Pede o seu sim</th>
+        <th data-grupo="limites" class="col-media">Nunca faz</th>
+        <th data-grupo="limites" class="col-curta">Precisa conectar</th>
+        <th data-grupo="notas" class="col-media">Notas suas</th>
+      </tr>
+    </thead>
+    <tbody id="corpo">
+      <tr><td colspan="12"><div class="vazio"><b>O elenco aparece aqui</b>Cada personagem da vila vira uma linha desta tabela.</div></td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="rodape">Esta tabela é a fonte do elenco: quando você aprovar, o Claude lê daqui para criar os agentes e os prompts dos retratos.</p>
+
+<script>
+(() => {
+  const CORES = {
+    'prefeitura': '#c98b72', 'financeiro': '#8fae98', 'comunicação': '#8a9db0', 'comunicacao': '#8a9db0',
+    'mercado': '#a7ae7d', 'viagens': '#d2b066', 'tempo e produtividade': '#c59aa6',
+    'redes sociais': '#a99bc0', 'pesquisa e desenvolvimento': '#7fa6a3', 'p&d': '#7fa6a3'
+  };
+  const corDaCasa = (casa) => CORES[(casa || '').trim().toLowerCase()] || '#b9b29a';
+
+  const CAMPOS = [
+    { k: 'cargo', g: 'personagem', cls: 'col-curta' },
+    { k: 'personalidade', g: 'personagem', cls: 'col-media' },
+    { k: 'fala', g: 'personagem', cls: 'col-media' },
+    { k: 'aparencia', g: 'personagem', cls: 'col-longa' },
+    { k: 'faz', g: 'trabalho', cls: 'col-longa' },
+    { k: 'primeiro', g: 'trabalho', cls: 'col-media' },
+    { k: 'ajudante', g: 'trabalho', cls: 'col-curta' },
+    { k: 'pedeSim', g: 'limites', cls: 'col-media' },
+    { k: 'nunca', g: 'limites', cls: 'col-media' },
+    { k: 'precisa', g: 'limites', cls: 'col-curta' },
+    { k: 'notas', g: 'notas', cls: 'col-media' }
+  ];
+  const ROTULOS = {
+    cargo: 'Cargo', personalidade: 'Personalidade', fala: 'Jeito de falar', aparencia: 'Aparência',
+    faz: 'Do que cuida', primeiro: 'Primeiro trabalho', ajudante: 'Ajudante', pedeSim: 'Pede o seu sim',
+    nunca: 'Nunca faz', precisa: 'Precisa conectar', notas: 'Notas suas'
+  };
+
+  const tabela = document.getElementById('tabela');
+  const corpo = document.getElementById('corpo');
+  const estadoGeral = document.getElementById('estado-geral');
+  const botaoAdicionar = document.getElementById('adicionar');
+
+  // ---------- grupos de colunas (preferência guardada só neste navegador) ----------
+  const CHAVE = 'elenco-vila:grupos';
+  let ocultos = [];
+  try { ocultos = JSON.parse(localStorage.getItem(CHAVE) || '[]'); } catch (e) { ocultos = []; }
+  function aplicarGrupos() {
+    document.querySelectorAll('.grupos button').forEach(b => {
+      const off = ocultos.includes(b.dataset.g);
+      b.setAttribute('aria-pressed', String(!off));
+      tabela.classList.toggle('esconde-' + b.dataset.g, off);
+    });
+  }
+  document.querySelectorAll('.grupos button').forEach(b => b.addEventListener('click', () => {
+    const g = b.dataset.g;
+    ocultos = ocultos.includes(g) ? ocultos.filter(x => x !== g) : [...ocultos, g];
+    try { localStorage.setItem(CHAVE, JSON.stringify(ocultos)); } catch (e) {}
+    aplicarGrupos();
+    corpo.querySelectorAll('textarea').forEach(crescer);
+  }));
+  aplicarGrupos();
+
+  // ---------- campos ----------
+  function crescer(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+
+  let db = null, somenteLeitura = false;
+  const linhas = new Map();      // id -> { tr, campos: {k: el}, salvo, apagar, status, ponto }
+  const pendentes = new Map();   // id -> timer
+  const gravando = new Map();    // id -> promise
+  const editando = new Set();    // ids com edição local ainda não salva
+
+  function valoresDaLinha(id) {
+    const L = linhas.get(id); const v = {};
+    Object.entries(L.campos).forEach(([k, el]) => { v[k] = el.value; });
+    v.status = L.status.value;
+    v.ordem = L.ordem;
+    return v;
+  }
+
+  async function salvar(id) {
+    const L = linhas.get(id); if (!L || !db || somenteLeitura) return;
+    clearTimeout(pendentes.get(id)); pendentes.delete(id);
+    const anterior = gravando.get(id);
+    if (anterior) { try { await anterior; } catch (e) {} }
+    const dados = valoresDaLinha(id);
+    L.salvo.textContent = 'Salvando…';
+    const p = db.collection('elenco').doc(id).set(dados);
+    gravando.set(id, p);
+    try {
+      await p;
+      editando.delete(id);
+      L.salvo.textContent = 'Salvo';
+      setTimeout(() => { if (L.salvo.textContent === 'Salvo') L.salvo.textContent = ''; }, 1800);
+    } catch (e) {
+      if (e && e.code === 'invalid_argument') { somenteLeitura = true; travar(); }
+      L.salvo.textContent = 'Não salvou. Tente de novo.';
+    } finally { if (gravando.get(id) === p) gravando.delete(id); }
+  }
+  function agendar(id) {
+    editando.add(id);
+    const L = linhas.get(id); if (L) L.salvo.textContent = '…';
+    clearTimeout(pendentes.get(id));
+    pendentes.set(id, setTimeout(() => salvar(id), 900));
+  }
+
+  function criarCampo(id, k, valor, tipo) {
+    let el;
+    if (tipo === 'input') { el = document.createElement('input'); el.type = 'text'; }
+    else { el = document.createElement('textarea'); el.rows = 1; }
+    el.id = `c-${id}-${k}`;
+    el.value = valor || '';
+    el.setAttribute('aria-label', ROTULOS[k] || k);
+    el.addEventListener('input', () => { if (el.tagName === 'TEXTAREA') crescer(el); agendar(id); });
+    el.addEventListener('blur', () => { if (pendentes.has(id)) salvar(id); });
+    return el;
+  }
+
+  function montarLinha(id, d) {
+    const tr = document.createElement('tr');
+    const campos = {};
+
+    const tdCabeca = document.createElement('td'); tdCabeca.className = 'fixa';
+    const cab = document.createElement('div'); cab.className = 'cabeca';
+    const casaRow = document.createElement('div'); casaRow.className = 'casa';
+    const ponto = document.createElement('span'); ponto.className = 'ponto';
+    ponto.style.setProperty('--c', corDaCasa(d.casa));
+    campos.casa = criarCampo(id, 'casa', d.casa, 'input');
+    campos.casa.placeholder = 'Casa';
+    campos.casa.setAttribute('aria-label', 'Casa');
+    campos.casa.addEventListener('input', () => ponto.style.setProperty('--c', corDaCasa(campos.casa.value)));
+    casaRow.append(ponto, campos.casa);
+    campos.nome = criarCampo(id, 'nome', d.nome, 'textarea');
+    campos.nome.classList.add('nome'); campos.nome.placeholder = 'Nome';
+    campos.nome.setAttribute('aria-label', 'Nome');
+
+    const baixo = document.createElement('div'); baixo.className = 'linha-baixo';
+    const status = document.createElement('select'); status.className = 'status'; status.id = `c-${id}-status`;
+    status.setAttribute('aria-label', 'Situação');
+    [['rascunho', 'Em revisão'], ['aprovado', 'Aprovado']].forEach(([v, t]) => {
+      const o = document.createElement('option'); o.value = v; o.textContent = t; status.appendChild(o);
+    });
+    status.value = d.status === 'aprovado' ? 'aprovado' : 'rascunho';
+    status.dataset.v = status.value;
+    status.addEventListener('change', () => { status.dataset.v = status.value; salvar(id); });
+    const salvo = document.createElement('span'); salvo.className = 'salvo'; salvo.setAttribute('aria-live', 'polite');
+    const apagar = document.createElement('button'); apagar.type = 'button'; apagar.className = 'apagar';
+    apagar.textContent = 'Remover';
+    let armado = null;
+    apagar.addEventListener('click', async () => {
+      if (!armado) {
+        apagar.classList.add('confirmar'); apagar.textContent = 'Remover mesmo?';
+        armado = setTimeout(() => { armado = null; apagar.classList.remove('confirmar'); apagar.textContent = 'Remover'; }, 3500);
+        return;
+      }
+      clearTimeout(armado); armado = null;
+      clearTimeout(pendentes.get(id)); pendentes.delete(id); editando.delete(id);
+      try { await db.collection('elenco').doc(id).delete(); }
+      catch (e) { salvo.textContent = 'Não removeu. Tente de novo.'; apagar.classList.remove('confirmar'); apagar.textContent = 'Remover'; }
+    });
+    baixo.append(status, salvo, apagar);
+    cab.append(casaRow, campos.nome, baixo);
+    tdCabeca.appendChild(cab);
+    tr.appendChild(tdCabeca);
+
+    CAMPOS.forEach(c => {
+      const td = document.createElement('td');
+      td.dataset.grupo = c.g; td.className = c.cls;
+      campos[c.k] = criarCampo(id, c.k, d[c.k], 'textarea');
+      td.appendChild(campos[c.k]);
+      tr.appendChild(td);
+    });
+
+    const L = { tr, campos, salvo, apagar, status, ponto, ordem: typeof d.ordem === 'number' ? d.ordem : 999 };
+    linhas.set(id, L);
+    if (somenteLeitura) travarLinha(L);
+    return L;
+  }
+
+  function atualizarLinha(id, d) {
+    const L = linhas.get(id);
+    if (editando.has(id)) return; // não sobrescreve o que a pessoa está digitando
+    Object.entries(L.campos).forEach(([k, el]) => {
+      const v = d[k] || '';
+      if (el.value !== v && document.activeElement !== el) { el.value = v; if (el.tagName === 'TEXTAREA') crescer(el); }
+    });
+    const s = d.status === 'aprovado' ? 'aprovado' : 'rascunho';
+    if (L.status.value !== s) { L.status.value = s; L.status.dataset.v = s; }
+    L.ponto.style.setProperty('--c', corDaCasa(d.casa));
+    L.ordem = typeof d.ordem === 'number' ? d.ordem : 999;
+  }
+
+  function travarLinha(L) {
+    Object.values(L.campos).forEach(el => { el.readOnly = true; });
+    L.status.disabled = true; L.apagar.hidden = true;
+  }
+  function travar() {
+    linhas.forEach(travarLinha);
+    botaoAdicionar.hidden = true;
+    estadoGeral.textContent = 'Somente leitura';
+  }
+
+  function vazio() {
+    corpo.innerHTML = '';
+    const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 12;
+    td.innerHTML = '<div class="vazio"><b>Nenhum personagem ainda</b>Use “Adicionar personagem” para criar a primeira linha.</div>';
+    tr.appendChild(td); corpo.appendChild(tr);
+  }
+
+  function render(snap) {
+    const vistos = new Set();
+    snap.docs.forEach(doc => {
+      const d = doc.data() || {};
+      vistos.add(doc.id);
+      if (linhas.has(doc.id)) atualizarLinha(doc.id, d); else montarLinha(doc.id, d);
+    });
+    [...linhas.keys()].forEach(id => { if (!vistos.has(id) && !editando.has(id)) { linhas.get(id).tr.remove(); linhas.delete(id); } });
+    if (!linhas.size) { vazio(); return; }
+    const ordenadas = [...linhas.entries()].sort((a, b) => a[1].ordem - b[1].ordem || a[0].localeCompare(b[0]));
+    if (corpo.querySelector('.vazio')) corpo.innerHTML = '';
+    const atual = [...corpo.children];
+    const mudou = ordenadas.length !== atual.length || ordenadas.some(([, L], i) => atual[i] !== L.tr);
+    if (mudou) ordenadas.forEach(([, L]) => corpo.appendChild(L.tr)); // só reordena quando a ordem muda, para não tirar o foco de quem digita
+    requestAnimationFrame(() => corpo.querySelectorAll('textarea').forEach(crescer));
+  }
+
+  botaoAdicionar.addEventListener('click', async () => {
+    if (!db) return;
+    const maior = Math.max(0, ...[...linhas.values()].map(L => L.ordem === 999 ? 0 : L.ordem));
+    const ref = db.collection('elenco').doc();
+    try {
+      await ref.set({ ordem: maior + 1, casa: '', nome: 'Novo personagem', status: 'rascunho' });
+      setTimeout(() => { const el = document.getElementById(`c-${ref.id}-casa`); if (el) { el.focus(); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }, 300);
+    } catch (e) {
+      estadoGeral.textContent = e && e.code === 'quota_exceeded' ? 'Limite de linhas atingido.' : 'Não foi possível adicionar. Tente de novo.';
+    }
+  });
+
+  // ---------- conexão com os dados ----------
+  async function iniciar() {
+    if (!window.claude || !window.claude.use) { estadoGeral.textContent = 'Abra esta página no Claude para editar.'; return; }
+    db = await window.claude.use('db');
+    if (!db) { estadoGeral.textContent = 'Os dados do elenco não estão disponíveis nesta visualização.'; return; }
+    try {
+      const user = await window.claude.use('user');
+      const pode = user ? await user.can('data.write') : null;
+      if (pode === false) somenteLeitura = true;
+    } catch (e) {}
+    if (!somenteLeitura) botaoAdicionar.hidden = false;
+
+    const limite = setTimeout(() => { estadoGeral.textContent = 'O elenco ainda não respondeu; pode estar desatualizado.'; }, 10000);
+    db.collection('elenco').onSnapshot((snap) => {
+      if (!snap.metadata.fromCache) { clearTimeout(limite); estadoGeral.textContent = somenteLeitura ? 'Somente leitura' : `${snap.size} personagens`; }
+      render(snap);
+    }, (e) => {
+      clearTimeout(limite);
+      estadoGeral.textContent = 'Não foi possível carregar o elenco agora.';
+    });
+  }
+  iniciar();
+})();
+</script>

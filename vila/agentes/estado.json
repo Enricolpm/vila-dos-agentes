@@ -1,11 +1,11 @@
 {
-  "ultimaRodada": "2026-12-02T01:16:07-03:00",
-  "resumo": "A Lia conferiu a caixa: nada urgente; 2 sugestões viraram tarefas que esperam o Prefeito.",
+  "ultimaRodada": "2026-12-02T07:02:21-03:00",
+  "resumo": "Briefing da manhã pronto; caixa sem novidades",
   "agentes": {
     "otavio": {
-      "fazendo": "2 tarefas da ArpiuM esperando o Prefeito",
+      "fazendo": "Briefing de hoje pronto; esperando o Prefeito na tarefa da ArpiuM",
       "humor": "neutro",
-      "em": "2026-12-02T01:16:07-03:00"
+      "em": "2026-12-02T07:02:21-03:00"
     },
     "lia": {
       "fazendo": "Esperando novos pedidos",
@@ -14,6 +14,11 @@
     }
   },
   "historico": [
+    {
+      "em": "2026-12-02T07:02:21-03:00",
+      "quem": "otavio",
+      "texto": "Escreveu o briefing da manhã de 02/12"
+    },
     {
       "em": "2026-12-02T01:49:15-03:00",
       "quem": "lia",

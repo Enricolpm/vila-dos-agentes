@@ -56,6 +56,12 @@
     "de": "prefeito",
     "texto": "Faça um resumo completo das comunicações do meu dia de ontem",
     "em": "2026-12-02T04:48:43Z",
-    "respondida": false
+    "respondida": true
+  },
+  {
+    "id": "lia-1202-0150a",
+    "de": "lia",
+    "texto": "Resumo de ontem (01/12), Prefeito:\n\n📧 Gmail (8, todos automáticos ou convites)\n- Anotações da reunião com a Monica e da Call de Planejamento (17h).\n- Resumos de reuniões (Reunião Semanal e Call de Planejamento de 24/11).\n- Convites: Lançamentos ArpiuM (seg 7/12, 14h) e Call de Esforços do Time Carol (ter 8/12, 14h, atualizado).\n\n💬 Slack (conversas suas)\n- Guilherme: pediu o motivo de um resgate de novembro. Você respondeu às 13h47. ✅\n- Pedro Gava: mostrou o painel de mercado dele. Você elogiou e sugeriu que ele mande o link direto ao André Bauer. ✅\n- Elias: perguntou sobre o cartão Legacy de um cliente. Você explicou às 17h22. Ele não voltou ainda.\n- ArpIA (17h e 18h): lembretes de tarefas atrasadas (Compliance, NPS, clientes priorizados) e registro da R1 com o Lucas.\n\nCanais gerais: muito movimento operacional, nada citando você.\n\nResumo: ninguém esperando resposta sua. Pendentes só as ações da ArpIA, já com o Otávio.",
+    "em": "2026-12-02T01:50:00-03:00"
   }
 ]

@@ -1,5 +1,21 @@
 {
-  "gmail": null,
-  "slack": null,
-  "vistos": []
+  "gmail": "2026-12-02T01:15:24-03:00",
+  "slack": "2026-12-02T01:15:24-03:00",
+  "vistos": [
+    "gmail:1a2336cade761358",
+    "gmail:1a2336b21356aa15",
+    "gmail:1a214305f465ecd9",
+    "gmail:1a23306a5a96f2e7",
+    "gmail:1a23281f9e46eaab",
+    "gmail:1a2315f6d6816d0a",
+    "gmail:1a231ba1cf02fb69",
+    "gmail:1a232cd156904079",
+    "slack:D0C44KQBLFR:1796158813.724459",
+    "slack:D0C44KQBLFR:1796155491.378649",
+    "slack:D0C44KQBLFR:1796155491.012999",
+    "slack:D0C44KQBLFR:1796155490.654039",
+    "slack:D0C8Q5U580H:1796155497.075259",
+    "slack:D0CN0FAN7H8:1796145514.827189",
+    "slack:D0CCEFLCFLK:1796143752.234699"
+  ]
 }

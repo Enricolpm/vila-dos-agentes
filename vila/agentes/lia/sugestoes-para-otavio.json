@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "id": "s202612020115-1",
+    "em": "2026-12-02T01:15:24-03:00",
+    "origem": "slack",
+    "texto": "Registrar na ArpiuM a R1 de ontem com o lead Lucas (pedido da ArpIA).",
+    "quem": "prefeitura",
+    "situacao": "vista"
+  },
+  {
+    "id": "s202612020115-2",
+    "em": "2026-12-02T01:15:24-03:00",
+    "origem": "slack",
+    "texto": "Treinamento Anual de Compliance 2026 aparece como atrasado no To Do da ArpiuM; vale agendar.",
+    "quem": "prefeitura",
+    "situacao": "vista"
+  }
+]

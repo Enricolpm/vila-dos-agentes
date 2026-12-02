@@ -26,5 +26,41 @@
         "texto": "Rascunho da Lia pronto em lia/rascunhos/261201-b0c9.md. Três versões; antes de enviar, completar o endereço e a data limite de confirmação. O envio no grupo é do Prefeito."
       }
     ]
+  },
+  {
+    "id": "s202612020115-1",
+    "texto": "Registrar na ArpiuM a R1 de ontem com o lead Lucas (pedido da ArpIA).",
+    "prazo": null,
+    "status": "aberta",
+    "criadaEm": "2026-12-02T01:16:07-03:00",
+    "feitaEm": null,
+    "para": "otavio",
+    "situacao": "esperando o Prefeito",
+    "responsavel": "prefeitura",
+    "andamento": [
+      {
+        "em": "2026-12-02T01:16:07-03:00",
+        "quem": "otavio",
+        "texto": "Sugerida pela Lia a partir do Slack. Confirme no chat para eu seguir. Obs.: o registro na ArpiuM é em sistema fora da vila; a vila não lança nada lá. Posso deixar um lembrete ou um resumo curto da R1 para o senhor lançar, se me passar os pontos."
+      }
+    ]
+  },
+  {
+    "id": "s202612020115-2",
+    "texto": "Treinamento Anual de Compliance 2026 aparece como atrasado no To Do da ArpiuM; vale agendar.",
+    "prazo": null,
+    "status": "aberta",
+    "criadaEm": "2026-12-02T01:16:07-03:00",
+    "feitaEm": null,
+    "para": "otavio",
+    "situacao": "esperando o Prefeito",
+    "responsavel": "prefeitura",
+    "andamento": [
+      {
+        "em": "2026-12-02T01:16:07-03:00",
+        "quem": "otavio",
+        "texto": "Sugerida pela Lia a partir do Slack. Confirme no chat para eu seguir. Obs.: a vila não agenda; posso propor um horário na sua semana e deixar como lembrete no briefing. Fazer o treinamento e marcar na ArpiuM é com o senhor."
+      }
+    ]
   }
 ]

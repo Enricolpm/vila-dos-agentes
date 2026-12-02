@@ -1,13 +1,43 @@
 {
-  "ultimaRodada": "2026-12-01T19:33:00-03:00",
-  "resumo": "Convite do BNI: a Lia escreveu três versões e o Otávio deixou pronto para o Prefeito.",
+  "ultimaRodada": "2026-12-02T01:16:07-03:00",
+  "resumo": "A Lia conferiu a caixa: nada urgente; 2 sugestões viraram tarefas que esperam o Prefeito.",
   "agentes": {
-    "otavio": { "fazendo": "Rascunho do convite do BNI pronto para o senhor conferir", "humor": "feliz", "em": "2026-12-01T19:33:00-03:00" },
-    "lia": { "fazendo": "Esperando novos pedidos", "humor": "feliz", "em": "2026-12-01T19:31:00-03:00" }
+    "otavio": {
+      "fazendo": "2 tarefas da ArpiuM esperando o Prefeito",
+      "humor": "neutro",
+      "em": "2026-12-02T01:16:07-03:00"
+    },
+    "lia": {
+      "fazendo": "Esperando novos pedidos",
+      "humor": "neutro",
+      "em": "2026-12-02T01:15:24-03:00"
+    }
   },
   "historico": [
-    { "em": "2026-12-01T19:33:00-03:00", "quem": "otavio", "texto": "Conferiu o rascunho do convite do BNI e deixou pronto para o Prefeito" },
-    { "em": "2026-12-01T19:31:00-03:00", "quem": "lia", "texto": "Escreveu três versões do convite do BNI (formal, próxima e curtinha)" },
-    { "em": "2026-12-01T19:27:00-03:00", "quem": "otavio", "texto": "Respondeu o teste no chat e encaminhou o convite do BNI para a Lia" }
+    {
+      "em": "2026-12-02T01:16:07-03:00",
+      "quem": "otavio",
+      "texto": "Triou 2 sugestões da Lia (ArpiuM) e deixou como tarefas para o Prefeito"
+    },
+    {
+      "em": "2026-12-02T01:15:24-03:00",
+      "quem": "lia",
+      "texto": "Conferiu Gmail e Slack: nada urgente, 2 sugestões para o Otávio"
+    },
+    {
+      "em": "2026-12-01T19:33:00-03:00",
+      "quem": "otavio",
+      "texto": "Conferiu o rascunho do convite do BNI e deixou pronto para o Prefeito"
+    },
+    {
+      "em": "2026-12-01T19:31:00-03:00",
+      "quem": "lia",
+      "texto": "Escreveu três versões do convite do BNI (formal, próxima e curtinha)"
+    },
+    {
+      "em": "2026-12-01T19:27:00-03:00",
+      "quem": "otavio",
+      "texto": "Respondeu o teste no chat e encaminhou o convite do BNI para a Lia"
+    }
   ]
 }

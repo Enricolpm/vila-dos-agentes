@@ -9,7 +9,11 @@ A vila é um repositório git (GitHub, privado). Todos os caminhos abaixo são r
 
 ## 0. Sincronizar (sempre primeiro)
 
-Na raiz do repositório: `git pull --rebase --autostash`. Se falhar por falta de rede, siga a rodada e avise no fim que não sincronizou.
+Na raiz do repositório:
+- **Na nuvem** (a cópia começa sem branch, "detached HEAD"): `git fetch origin && git checkout -B main origin/main && git branch -u origin/main`.
+- **No PC:** `git pull --rebase --autostash`.
+
+Se falhar por falta de rede, siga a rodada e avise no fim que não sincronizou.
 
 ## 1. Ver se há trabalho
 

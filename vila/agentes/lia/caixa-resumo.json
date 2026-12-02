@@ -1,18 +1,15 @@
 {
-  "em": "2026-12-02T09:01:01-03:00",
+  "em": "2026-12-02T10:00:55-03:00",
   "gmail": {
-    "novos": 1,
+    "novos": 0,
     "importantes": [],
-    "restante": 1,
+    "restante": 0,
     "erro": null
   },
   "slack": {
-    "novos": 0,
-    "importantes": [
-      { "quem": "ArpIA", "assunto": "Registrar na ArpiuM a R1 de ontem com o lead Lucas", "tipo": "acao", "rascunho": null },
-      { "quem": "ArpIA", "assunto": "Treinamento Anual de Compliance 2026 atrasado", "tipo": "acao", "rascunho": null }
-    ],
-    "restante": 0,
+    "novos": 1,
+    "importantes": [],
+    "restante": 1,
     "erro": null
   },
   "whatsapp": null

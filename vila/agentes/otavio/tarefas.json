@@ -1,33 +1,5 @@
 [
   {
-    "id": "261201-b0c9",
-    "texto": "[teste] Mensagem de WhatsApp para o grupo do BNI convidando para o café de networking de quinta às 8h, no escritório.",
-    "prazo": null,
-    "status": "aberta",
-    "criadaEm": "2026-12-01T22:26:43Z",
-    "feitaEm": null,
-    "para": "otavio",
-    "situacao": "pronta para o Prefeito",
-    "responsavel": "lia",
-    "andamento": [
-      {
-        "em": "2026-12-01T19:26:47-03:00",
-        "quem": "otavio",
-        "texto": "Encaminhada para a Lia em lia/pedidos/261201-b0c9.md. Será rascunho; o envio no grupo fica com o Prefeito."
-      },
-      {
-        "em": "2026-12-01T19:31:00-03:00",
-        "quem": "lia",
-        "texto": "Rascunho pronto em lia/rascunhos/261201-b0c9.md"
-      },
-      {
-        "em": "2026-12-01T19:33:00-03:00",
-        "quem": "otavio",
-        "texto": "Rascunho da Lia pronto em lia/rascunhos/261201-b0c9.md. Três versões; antes de enviar, completar o endereço e a data limite de confirmação. O envio no grupo é do Prefeito."
-      }
-    ]
-  },
-  {
     "id": "s202612020115-1",
     "texto": "Registrar na ArpiuM a R1 de ontem com o lead Lucas (pedido da ArpIA).",
     "prazo": null,

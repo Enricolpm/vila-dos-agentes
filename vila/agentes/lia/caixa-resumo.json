@@ -1,6 +1,6 @@
 {
-  "em": null,
-  "gmail": { "novos": 0, "importantes": [], "restante": 0, "erro": null },
-  "slack": { "novos": 0, "importantes": [], "restante": 0, "erro": null },
+  "em": "2026-12-02T01:46:30-03:00",
+  "gmail": { "novos": 0, "importantes": [], "restante": 0, "erro": "Sem permissão para usar o Gmail nesta rodada (falta autorizar a ferramenta)." },
+  "slack": { "novos": 0, "importantes": [], "restante": 0, "erro": "Sem permissão para usar o Slack nesta rodada (falta autorizar a ferramenta)." },
   "whatsapp": null
 }

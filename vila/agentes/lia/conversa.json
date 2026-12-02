@@ -30,6 +30,12 @@
     "de": "prefeito",
     "texto": "Tente novamente agora",
     "em": "2026-12-02T04:45:36Z",
-    "respondida": false
+    "respondida": true
+  },
+  {
+    "id": "lia-1202-0146a",
+    "de": "lia",
+    "texto": "Tentei agora, Prefeito, mas não consegui abrir o Gmail nem o Slack. As ferramentas existem, só que pedem sua autorização, e a rodada chamada pela página não tem como aprovar.\n\nComo liberar (uma vez só):\n1. Abra o Claude Code na pasta da vila.\n2. Digite \"Lia, veja meus e-mails e o Slack\".\n3. Quando aparecer o pedido de permissão do Gmail e do Slack, escolha \"Permitir sempre\" (ou \"Yes, don't ask again\").\n\nDepois disso, as próximas rodadas olham a caixa e atualizam os painéis sozinhas. Até lá, valem as duas ações do Slack que já estão com o Otávio.",
+    "em": "2026-12-02T01:46:30-03:00"
   }
 ]

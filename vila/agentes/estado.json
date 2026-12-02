@@ -1,5 +1,5 @@
 {
-  "ultimaRodada": "2026-12-02T08:01:26-03:00",
+  "ultimaRodada": "2026-12-02T09:01:01-03:00",
   "resumo": "Sem novidades",
   "agentes": {
     "otavio": {
@@ -10,10 +10,15 @@
     "lia": {
       "fazendo": "Esperando novos pedidos",
       "humor": "feliz",
-      "em": "2026-12-02T01:49:15-03:00"
+      "em": "2026-12-02T09:01:01-03:00"
     }
   },
   "historico": [
+    {
+      "em": "2026-12-02T09:01:01-03:00",
+      "quem": "lia",
+      "texto": "Verificou a caixa: nada novo, só 1 e-mail automático"
+    },
     {
       "em": "2026-12-02T07:02:21-03:00",
       "quem": "otavio",

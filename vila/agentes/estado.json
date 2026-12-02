@@ -8,12 +8,17 @@
       "em": "2026-12-02T01:16:07-03:00"
     },
     "lia": {
-      "fazendo": "Respondendo o Prefeito no chat",
-      "humor": "pensativo",
-      "em": "2026-12-02T01:42:20-03:00"
+      "fazendo": "Esperando novos pedidos",
+      "humor": "feliz",
+      "em": "2026-12-02T01:42:39-03:00"
     }
   },
   "historico": [
+    {
+      "em": "2026-12-02T01:42:39-03:00",
+      "quem": "lia",
+      "texto": "Respondeu no chat"
+    },
     {
       "em": "2026-12-02T01:16:07-03:00",
       "quem": "otavio",

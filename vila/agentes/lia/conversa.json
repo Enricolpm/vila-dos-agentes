@@ -4,6 +4,12 @@
     "de": "prefeito",
     "texto": "Olá Lia, tudo bem? \n\nNo meu e-mail e slack oque temos de pendências mais importantes para resolver?",
     "em": "2026-12-02T04:21:53Z",
-    "respondida": false
+    "respondida": true
+  },
+  {
+    "id": "lia-1202-0142a",
+    "de": "lia",
+    "texto": "Oi, Prefeito! Tudo bem por aqui. 😊\n\nNa última olhada (hoje, 01h15), ninguém estava esperando resposta sua no Gmail nem no Slack. Ficaram duas ações do Slack:\n- Registrar na ArpiuM a R1 de ontem com o lead Lucas (a ArpIA pediu).\n- Treinamento Anual de Compliance 2026 aparece como atrasado; vale agendar.\n\nAs duas já estão com o Otávio. Confiro de novo na próxima rodada automática (de hora em hora). Se quiser agora, peça \"Lia, veja meus e-mails\" no Claude.",
+    "em": "2026-12-02T01:42:20-03:00"
   }
 ]
